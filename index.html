@@ -14,7 +14,6 @@
       --accent: #e11d48;
       --accent-soft: rgba(225, 29, 72, 0.14);
       --ok: #16a34a;
-      --warn: #d97706;
       --border: #2a3040;
       --radius: 14px;
     }
@@ -22,11 +21,11 @@
     body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 84px; }
     header {
       position: sticky; top: 0; z-index: 20;
-      background: rgba(15, 17, 21, 0.9); backdrop-filter: blur(10px);
+      background: rgba(15, 17, 21, 0.92); backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border); padding: 12px 16px;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.15rem; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.12rem; }
     .brand span.tag { font-size: 0.72rem; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: #fda4af; }
     .header-actions { display: flex; align-items: center; gap: 8px; }
     .sync-pill { font-size: 0.72rem; padding: 5px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: #86efac; }
@@ -50,8 +49,9 @@
     .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
     button, input, select, textarea {
       border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2);
-      color: var(--text); padding: 9px 12px; font-size: 0.9rem;
+      color: var(--text); padding: 9px 12px; font-size: 0.9rem; width: 100%;
     }
+    .row button, .row .chip, .toolbar button, nav.bottom button, .logout-top, .pw-toggle { width: auto; }
     button { cursor: pointer; font-weight: 600; }
     button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     button.danger { background: rgba(225, 29, 72, 0.16); border-color: var(--accent); color: #fda4af; }
@@ -84,107 +84,160 @@
     .pw-wrap { position: relative; display: flex; align-items: center; }
     .pw-wrap input { width: 100%; padding-right: 40px; }
     .pw-toggle { position: absolute; right: 8px; background: transparent; border: none; padding: 4px; display: flex; }
+    .auth-box { max-width: 420px; margin: 24px auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; display: grid; gap: 12px; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <span>VastraHub</span>
-      <span class="tag" id="roleBadge">Customer</span>
-    </div>
-    <div class="header-actions">
-      <div class="sync-pill" id="syncStatus">Cloud Live</div>
-      <button type="button" class="logout-top" onclick="logoutAccount()">Logout</button>
-    </div>
-  </header>
-
-  <main class="container">
-    <!-- Explore Section -->
-    <section id="tab-explore" class="section active">
-      <div class="toolbar" id="categoryBar">
-        <button class="chip active" data-cat="All">All</button>
-        <button class="chip" data-cat="Men">Men</button>
-        <button class="chip" data-cat="Women">Women</button>
-        <button class="chip" data-cat="Kids">Kids</button>
+  <!-- Auth Gate (Shown when logged out on this device) -->
+  <div id="authGate" class="container">
+    <div class="auth-box">
+      <div class="brand" style="justify-content:space-between;">
+        <span>VastraHub</span>
+        <span class="sync-pill" id="authSyncStatus">Cloud Sync Ready</span>
       </div>
-      <div class="grid" id="outfitGrid"></div>
-    </section>
+      <p class="muted">Har account ki ID aur password alag hota hai. Apni ID se Login ya Register karo.</p>
 
-    <!-- Orders Section -->
-    <section id="tab-orders" class="section">
-      <h2 style="margin-bottom:12px;">Active Orders</h2>
-      <div id="activeOrdersList"></div>
-    </section>
-
-    <!-- Shop Owner Section -->
-    <section id="tab-shop" class="section">
-      <h2 style="margin-bottom:12px;">Shop Studio</h2>
-      <div class="form-grid">
-        <input id="shopNameInput" placeholder="Store Name (e.g. Vastra Studio)" />
-        <input id="shopHandleInput" placeholder="Store Handle (e.g. @vastrastudio)" />
-        <input id="shopPhoneInput" placeholder="Contact Number" />
-        <div class="row">
-          <button class="primary" onclick="saveStoreProfile()">Save Store Profile</button>
-          <button type="button" class="danger" onclick="logoutAccount()">Logout</button>
-        </div>
+      <div class="auth-tabs">
+        <button type="button" class="chip active" id="btnShowLogin" onclick="setAuthMode('login')">Login</button>
+        <button type="button" class="chip" id="btnShowRegister" onclick="setAuthMode('register')">Register</button>
       </div>
 
-      <form class="form-grid" onsubmit="addOutfit(event)">
-        <strong>Add New Outfit</strong>
-        <input id="outfitTitle" placeholder="Outfit Title" required />
-        <input id="outfitPrice" type="number" min="1" placeholder="Price (INR)" required />
-        <select id="outfitCategory">
-          <option value="Men">Men</option>
-          <option value="Women">Women</option>
-          <option value="Kids">Kids</option>
+      <!-- Login Form -->
+      <form id="loginForm" onsubmit="handleLogin(event)" style="display:grid;gap:10px;">
+        <select id="loginRole">
+          <option value="customer">Customer</option>
+          <option value="owner">Shop Owner</option>
         </select>
-        <input id="outfitSizes" placeholder="Sizes (e.g. S, M, L, XL)" value="S, M, L, XL" />
-        <label class="muted">Upload up to 10 photos:</label>
-        <input id="outfitPhotos" type="file" accept="image/*" multiple onchange="handlePhotoPreview(event)" />
-        <div class="thumbs" id="photoPreview"></div>
-        <button class="primary" type="submit">Publish Outfit</button>
-      </form>
-
-      <h3 style="margin-bottom:10px;">Manage Incoming Orders</h3>
-      <div id="shopOrdersList"></div>
-    </section>
-
-    <!-- Account & History Section -->
-    <section id="tab-account" class="section">
-      <h2 style="margin-bottom:12px;">Account & History</h2>
-      <div class="form-grid">
-        <input id="userNameInput" placeholder="Your Name" />
-        <input id="userHandleInput" placeholder="Your @handle" />
-        <input id="userAddressInput" placeholder="Delivery Address" />
+        <input id="loginId" placeholder="User ID / @handle (e.g. @aayan123)" required />
         <div class="pw-wrap">
-          <input id="userPassInput" type="password" placeholder="PIN / Passcode" />
-          <button type="button" class="pw-toggle" onclick="togglePass()" aria-label="Toggle password">
+          <input id="loginPass" type="password" placeholder="Password / PIN" required />
+          <button type="button" class="pw-toggle" onclick="toggleGatePass('loginPass')" aria-label="Toggle password">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
               <circle cx="12" cy="12" r="3"/>
             </svg>
           </button>
         </div>
-        <div class="row">
-          <button class="primary" onclick="saveUserProfile()">Save Profile</button>
-          <button class="ghost" onclick="switchRole()">Switch Role (Customer / Owner)</button>
-          <button type="button" class="danger" onclick="logoutAccount()">Logout</button>
+        <button type="submit" class="primary">Login</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" onsubmit="handleRegister(event)" style="display:none;gap:10px;">
+        <select id="regRole">
+          <option value="customer">Customer</option>
+          <option value="owner">Shop Owner</option>
+        </select>
+        <input id="regName" placeholder="Full Name" required />
+        <input id="regId" placeholder="Create Unique ID / @handle (e.g. @myid)" required />
+        <input id="regPhone" placeholder="Phone Number" required />
+        <input id="regAddress" placeholder="Address / Store Location" required />
+        <div class="pw-wrap">
+          <input id="regPass" type="password" placeholder="Create Password / PIN (min 4 chars)" minlength="4" required />
+          <button type="button" class="pw-toggle" onclick="toggleGatePass('regPass')" aria-label="Toggle password">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
         </div>
+        <button type="submit" class="primary">Create Account & Login</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main App (Visible only after login on this device) -->
+  <div id="appShell" style="display:none;">
+    <header>
+      <div class="brand">
+        <span>VastraHub</span>
+        <span class="tag" id="roleBadge">Customer</span>
+        <span class="muted" id="activeIdBadge"></span>
       </div>
+      <div class="header-actions">
+        <div class="sync-pill" id="syncStatus">Cloud Live</div>
+        <button type="button" class="logout-top" onclick="logoutAccount()">Logout</button>
+      </div>
+    </header>
 
-      <h3 style="margin:14px 0 8px;">Delivery Completed is Here</h3>
-      <div id="historyOrdersList"></div>
-    </section>
-  </main>
+    <main class="container">
+      <!-- Explore Section -->
+      <section id="tab-explore" class="section active">
+        <div class="toolbar" id="categoryBar">
+          <button class="chip active" data-cat="All">All</button>
+          <button class="chip" data-cat="Men">Men</button>
+          <button class="chip" data-cat="Women">Women</button>
+          <button class="chip" data-cat="Kids">Kids</button>
+        </div>
+        <div class="grid" id="outfitGrid"></div>
+      </section>
 
-  <nav class="bottom">
-    <button class="active" data-tab="explore" onclick="openTab('explore')">Explore</button>
-    <button data-tab="orders" onclick="openTab('orders')">Orders</button>
-    <button data-tab="shop" onclick="openTab('shop')">Shop</button>
-    <button data-tab="account" onclick="openTab('account')">Account</button>
-  </nav>
+      <!-- Orders Section -->
+      <section id="tab-orders" class="section">
+        <h2 style="margin-bottom:12px;">My Active Orders</h2>
+        <div id="activeOrdersList"></div>
+      </section>
 
-  <!-- Checkout / Details Modal -->
+      <!-- Shop Owner Section -->
+      <section id="tab-shop" class="section">
+        <h2 style="margin-bottom:12px;">Shop Studio</h2>
+        <div class="form-grid">
+          <input id="shopNameInput" placeholder="Store Name" />
+          <input id="shopHandleInput" placeholder="Store Handle (@handle)" readonly />
+          <input id="shopPhoneInput" placeholder="Contact Number" />
+          <div class="row">
+            <button class="primary" onclick="saveStoreProfile()">Save Store Profile</button>
+            <button type="button" class="danger" onclick="logoutAccount()">Logout</button>
+          </div>
+        </div>
+
+        <form class="form-grid" onsubmit="addOutfit(event)">
+          <strong>Add New Outfit</strong>
+          <input id="outfitTitle" placeholder="Outfit Title" required />
+          <input id="outfitPrice" type="number" min="1" placeholder="Price (INR)" required />
+          <select id="outfitCategory">
+            <option value="Men">Men</option>
+            <option value="Women">Women</option>
+            <option value="Kids">Kids</option>
+          </select>
+          <input id="outfitSizes" placeholder="Sizes (e.g. S, M, L, XL)" value="S, M, L, XL" />
+          <label class="muted">Upload up to 10 photos:</label>
+          <input id="outfitPhotos" type="file" accept="image/*" multiple onchange="handlePhotoPreview(event)" />
+          <div class="thumbs" id="photoPreview"></div>
+          <button class="primary" type="submit">Publish Outfit</button>
+        </form>
+
+        <h3 style="margin-bottom:10px;">Manage Incoming Orders</h3>
+        <div id="shopOrdersList"></div>
+      </section>
+
+      <!-- Account & History Section -->
+      <section id="tab-account" class="section">
+        <h2 style="margin-bottom:12px;">Account & History</h2>
+        <div class="form-grid">
+          <input id="userNameInput" placeholder="Your Name" />
+          <input id="userHandleInput" placeholder="Your ID / @handle" readonly />
+          <input id="userAddressInput" placeholder="Delivery Address" />
+          <div class="row">
+            <button class="primary" onclick="saveUserProfile()">Save Profile</button>
+            <button type="button" class="danger" onclick="logoutAccount()">Logout</button>
+          </div>
+        </div>
+
+        <h3 style="margin:14px 0 8px;">Delivery Completed is Here</h3>
+        <div id="historyOrdersList"></div>
+      </section>
+    </main>
+
+    <nav class="bottom">
+      <button class="active" data-tab="explore" onclick="openTab('explore')">Explore</button>
+      <button data-tab="orders" onclick="openTab('orders')">Orders</button>
+      <button data-tab="shop" id="navShopBtn" onclick="openTab('shop')">Shop</button>
+      <button data-tab="account" onclick="openTab('account')">Account</button>
+    </nav>
+  </div>
+
+  <!-- Modal -->
   <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this)closeModal()">
     <div class="modal" id="modalBox"></div>
   </div>
@@ -204,7 +257,9 @@
     };
 
     const ORDER_STEPS = ["Placed", "Confirmed", "Packed", "Out for Delivery", "Delivered"];
-    const STORAGE_KEY = "vastrahub_state_v1";
+    const SESSION_KEY = "vastrahub_device_session_v2";
+    const ACCOUNTS_KEY = "vastrahub_accounts_cache_v2";
+    const CATALOG_KEY = "vastrahub_catalog_cache_v2";
 
     let db = null;
     let draftPhotos = [];
@@ -212,13 +267,15 @@
     let qrTimerInterval = null;
     let qrSecondsLeft = 30;
 
-    let state = loadLocal() || {
-      role: "customer",
-      user: { name: "Guest Customer", handle: "@guest", address: "Ulhasnagar, MH", passcode: "" },
-      store: { name: "VastraHub Store", handle: "@vastrahub", phone: "+91 90000 00000" },
+    let sessionUser = loadJson(SESSION_KEY, null);
+    let accountsMap = loadJson(ACCOUNTS_KEY, {});
+    let catalogData = loadJson(CATALOG_KEY, {
       outfits: [
         {
           id: "sample-1",
+          ownerId: "@vastrahub",
+          storeName: "VastraHub Store",
+          storePhone: "+91 90000 00000",
           title: "Classic Linen Kurta Set",
           price: 1499,
           category: "Men",
@@ -227,6 +284,9 @@
         },
         {
           id: "sample-2",
+          ownerId: "@vastrahub",
+          storeName: "VastraHub Store",
+          storePhone: "+91 90000 00000",
           title: "Embroidered Festive Anarkali",
           price: 2699,
           category: "Women",
@@ -235,14 +295,38 @@
         }
       ],
       orders: []
-    };
+    });
 
-    function loadLocal() {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch { return null; }
+    function loadJson(key, fallback) {
+      try {
+        const val = JSON.parse(localStorage.getItem(key));
+        return val !== null ? val : fallback;
+      } catch {
+        return fallback;
+      }
     }
 
-    function saveLocal() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    function saveJson(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+    }
+
+    function normalizeId(raw) {
+      const clean = (raw || "").trim().toLowerCase().replace(/\s+/g, "");
+      if (!clean) return "";
+      return clean.startsWith("@") ? clean : "@" + clean;
+    }
+
+    function setAuthMode(mode) {
+      const isLogin = mode === "login";
+      document.getElementById("loginForm").style.display = isLogin ? "grid" : "none";
+      document.getElementById("registerForm").style.display = isLogin ? "none" : "grid";
+      document.getElementById("btnShowLogin").classList.toggle("active", isLogin);
+      document.getElementById("btnShowRegister").classList.toggle("active", !isLogin);
+    }
+
+    function toggleGatePass(id) {
+      const inp = document.getElementById(id);
+      inp.type = inp.type === "password" ? "text" : "password";
     }
 
     function initFirebase() {
@@ -250,46 +334,145 @@
         firebase.initializeApp(firebaseConfig);
         db = firebase.firestore();
         document.getElementById("syncStatus").textContent = "Cloud Live";
+        document.getElementById("authSyncStatus").textContent = "Cloud Live";
 
-        db.collection("vastrahub").doc("outfits").onSnapshot((doc) => {
-          if (doc.exists && Array.isArray(doc.data().items)) {
-            state.outfits = doc.data().items;
-            saveLocal();
-            renderOutfits();
+        db.collection("vh_accounts").onSnapshot((snap) => {
+          snap.forEach((doc) => {
+            accountsMap[doc.id] = doc.data();
+          });
+          saveJson(ACCOUNTS_KEY, accountsMap);
+          if (sessionUser && accountsMap[sessionUser.id]) {
+            sessionUser = { ...sessionUser, ...accountsMap[sessionUser.id] };
+            saveJson(SESSION_KEY, sessionUser);
+            syncShellState();
           }
         });
 
-        db.collection("vastrahub").doc("orders").onSnapshot((doc) => {
-          if (doc.exists && Array.isArray(doc.data().items)) {
-            state.orders = doc.data().items;
-            saveLocal();
-            renderOrders();
-          }
-        });
-
-        db.collection("vastrahub").doc("store").onSnapshot((doc) => {
+        db.collection("vh_state").doc("catalog").onSnapshot((doc) => {
           if (doc.exists) {
-            state.store = { ...state.store, ...doc.data() };
-            saveLocal();
-            fillInputs();
+            catalogData.outfits = Array.isArray(doc.data().outfits) ? doc.data().outfits : catalogData.outfits;
+            catalogData.orders = Array.isArray(doc.data().orders) ? doc.data().orders : catalogData.orders;
+            saveJson(CATALOG_KEY, catalogData);
+            if (sessionUser) renderAll();
           }
         });
       } catch (e) {
         document.getElementById("syncStatus").textContent = "Local Fallback";
+        document.getElementById("authSyncStatus").textContent = "Local Fallback";
       }
     }
 
-    async function syncDoc(docName, payload) {
-      saveLocal();
-      if (!db) return;
-      try {
-        await db.collection("vastrahub").doc(docName).set(payload, { merge: true });
-      } catch (e) {
-        document.getElementById("syncStatus").textContent = "Local Fallback";
+    async function persistAccount(acc) {
+      accountsMap[acc.id] = acc;
+      saveJson(ACCOUNTS_KEY, accountsMap);
+      if (db) {
+        try {
+          await db.collection("vh_accounts").doc(acc.id).set(acc, { merge: true });
+        } catch {}
+      }
+    }
+
+    async function persistCatalog() {
+      saveJson(CATALOG_KEY, catalogData);
+      if (db) {
+        try {
+          await db.collection("vh_state").doc("catalog").set(catalogData, { merge: true });
+        } catch {}
+      }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const role = document.getElementById("regRole").value;
+      const name = document.getElementById("regName").value.trim();
+      const id = normalizeId(document.getElementById("regId").value);
+      const phone = document.getElementById("regPhone").value.trim();
+      const address = document.getElementById("regAddress").value.trim();
+      const password = document.getElementById("regPass").value;
+
+      if (!id || id.length < 2) return alert("Valid ID daalo.");
+      if (accountsMap[id]) return alert("Yeh ID pehle se registered hai. Login karo ya nayi ID lo.");
+
+      const newAcc = {
+        id,
+        role,
+        name,
+        phone,
+        address,
+        password,
+        storeName: role === "owner" ? (name + " Store") : "",
+        createdAt: Date.now()
+      };
+
+      await persistAccount(newAcc);
+      sessionUser = { ...newAcc };
+      saveJson(SESSION_KEY, sessionUser);
+      e.target.reset();
+      syncShellState();
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const role = document.getElementById("loginRole").value;
+      const id = normalizeId(document.getElementById("loginId").value);
+      const password = document.getElementById("loginPass").value;
+
+      let acc = accountsMap[id];
+      if (!acc && db) {
+        try {
+          const snap = await db.collection("vh_accounts").doc(id).get();
+          if (snap.exists) {
+            acc = snap.data();
+            accountsMap[id] = acc;
+            saveJson(ACCOUNTS_KEY, accountsMap);
+          }
+        } catch {}
+      }
+
+      if (!acc) return alert("Account nahi mila. Pehle Register karo.");
+      if (acc.password !== password) return alert("Galat password / PIN.");
+      if (acc.role !== role) return alert(`Yeh ID ${acc.role === "owner" ? "Shop Owner" : "Customer"} ke roop mein registered hai.`);
+
+      sessionUser = { ...acc };
+      saveJson(SESSION_KEY, sessionUser);
+      e.target.reset();
+      syncShellState();
+    }
+
+    function logoutAccount() {
+      sessionUser = null;
+      localStorage.removeItem(SESSION_KEY);
+      closeModal();
+      syncShellState();
+    }
+
+    function syncShellState() {
+      const authGate = document.getElementById("authGate");
+      const appShell = document.getElementById("appShell");
+      if (!sessionUser || !sessionUser.id) {
+        authGate.style.display = "block";
+        appShell.style.display = "none";
+        return;
+      }
+      authGate.style.display = "none";
+      appShell.style.display = "block";
+
+      const isOwner = sessionUser.role === "owner";
+      document.getElementById("roleBadge").textContent = isOwner ? "Shop Owner" : "Customer";
+      document.getElementById("activeIdBadge").textContent = sessionUser.id;
+      document.getElementById("navShopBtn").style.display = isOwner ? "block" : "none";
+
+      if (!isOwner && document.getElementById("tab-shop").classList.contains("active")) {
+        openTab("explore");
+      } else {
+        renderAll();
       }
     }
 
     function openTab(tabName) {
+      if (tabName === "shop" && sessionUser?.role !== "owner") {
+        tabName = "explore";
+      }
       document.querySelectorAll(".section").forEach((s) => s.classList.remove("active"));
       document.getElementById("tab-" + tabName).classList.add("active");
       document.querySelectorAll("nav.bottom button").forEach((b) => {
@@ -298,59 +481,34 @@
       renderAll();
     }
 
-    function switchRole() {
-      state.role = state.role === "customer" ? "owner" : "customer";
-      document.getElementById("roleBadge").textContent = state.role === "owner" ? "Shop Owner" : "Customer";
-      saveLocal();
-      renderOrders();
-    }
-
-    function logoutAccount() {
-      localStorage.removeItem(STORAGE_KEY);
-      state.role = "customer";
-      state.user = { name: "Guest Customer", handle: "@guest", address: "", passcode: "" };
-      document.getElementById("roleBadge").textContent = "Customer";
-      saveLocal();
-      fillInputs();
-      renderOrders();
-      openTab("account");
-      alert("Logged out successfully.");
-    }
-
-    function togglePass() {
-      const inp = document.getElementById("userPassInput");
-      inp.type = inp.type === "password" ? "text" : "password";
-    }
-
     function fillInputs() {
-      document.getElementById("roleBadge").textContent = state.role === "owner" ? "Shop Owner" : "Customer";
-      document.getElementById("userNameInput").value = state.user.name || "";
-      document.getElementById("userHandleInput").value = state.user.handle || "";
-      document.getElementById("userAddressInput").value = state.user.address || "";
-      document.getElementById("userPassInput").value = state.user.passcode || "";
-      document.getElementById("shopNameInput").value = state.store.name || "";
-      document.getElementById("shopHandleInput").value = state.store.handle || "";
-      document.getElementById("shopPhoneInput").value = state.store.phone || "";
+      if (!sessionUser) return;
+      document.getElementById("userNameInput").value = sessionUser.name || "";
+      document.getElementById("userHandleInput").value = sessionUser.id || "";
+      document.getElementById("userAddressInput").value = sessionUser.address || "";
+
+      if (sessionUser.role === "owner") {
+        document.getElementById("shopNameInput").value = sessionUser.storeName || sessionUser.name || "";
+        document.getElementById("shopHandleInput").value = sessionUser.id || "";
+        document.getElementById("shopPhoneInput").value = sessionUser.phone || "";
+      }
     }
 
-    function saveUserProfile() {
-      state.user = {
-        name: document.getElementById("userNameInput").value.trim() || "Customer",
-        handle: document.getElementById("userHandleInput").value.trim() || "@customer",
-        address: document.getElementById("userAddressInput").value.trim() || "",
-        passcode: document.getElementById("userPassInput").value
-      };
-      saveLocal();
+    async function saveUserProfile() {
+      if (!sessionUser) return;
+      sessionUser.name = document.getElementById("userNameInput").value.trim() || sessionUser.name;
+      sessionUser.address = document.getElementById("userAddressInput").value.trim();
+      saveJson(SESSION_KEY, sessionUser);
+      await persistAccount(sessionUser);
       alert("Profile saved.");
     }
 
-    function saveStoreProfile() {
-      state.store = {
-        name: document.getElementById("shopNameInput").value.trim() || "VastraHub Store",
-        handle: document.getElementById("shopHandleInput").value.trim() || "@vastrahub",
-        phone: document.getElementById("shopPhoneInput").value.trim() || ""
-      };
-      syncDoc("store", state.store);
+    async function saveStoreProfile() {
+      if (!sessionUser || sessionUser.role !== "owner") return;
+      sessionUser.storeName = document.getElementById("shopNameInput").value.trim() || "Store";
+      sessionUser.phone = document.getElementById("shopPhoneInput").value.trim();
+      saveJson(SESSION_KEY, sessionUser);
+      await persistAccount(sessionUser);
       alert("Store profile saved.");
     }
 
@@ -371,8 +529,9 @@
       });
     }
 
-    function addOutfit(e) {
+    async function addOutfit(e) {
       e.preventDefault();
+      if (!sessionUser || sessionUser.role !== "owner") return;
       const title = document.getElementById("outfitTitle").value.trim();
       const price = Number(document.getElementById("outfitPrice").value);
       const category = document.getElementById("outfitCategory").value;
@@ -381,14 +540,17 @@
 
       const item = {
         id: "outfit-" + Date.now(),
+        ownerId: sessionUser.id,
+        storeName: sessionUser.storeName || sessionUser.name,
+        storePhone: sessionUser.phone || "",
         title,
         price,
         category,
         sizes: sizes.length ? sizes : ["Free Size"],
         photos
       };
-      state.outfits.unshift(item);
-      syncDoc("outfits", { items: state.outfits });
+      catalogData.outfits.unshift(item);
+      await persistCatalog();
       e.target.reset();
       draftPhotos = [];
       document.getElementById("photoPreview").innerHTML = "";
@@ -404,12 +566,12 @@
 
     function renderOutfits() {
       const grid = document.getElementById("outfitGrid");
-      const list = activeCategory === "All" ? state.outfits : state.outfits.filter((o) => o.category === activeCategory);
+      const list = activeCategory === "All" ? catalogData.outfits : catalogData.outfits.filter((o) => o.category === activeCategory);
       grid.innerHTML = list.map((o) => `
         <div class="card">
           <img src="${o.photos[0]}" alt="${o.title}" onclick='viewOutfit(${JSON.stringify(o.id)})' style="cursor:pointer;" />
           <div class="card-body">
-            <div class="muted">${o.category} · <span style="text-decoration:underline;cursor:pointer;" onclick="openStoreModal()">${state.store.name}</span></div>
+            <div class="muted">${o.category} · <span style="text-decoration:underline;cursor:pointer;" onclick='openStoreModal(${JSON.stringify(o.ownerId)})'>${o.storeName || o.ownerId}</span></div>
             <strong>${o.title}</strong>
             <div class="price">₹${o.price}</div>
             <div class="muted">Sizes: ${o.sizes.join(", ")}</div>
@@ -423,7 +585,7 @@
     }
 
     function viewOutfit(id) {
-      const o = state.outfits.find((x) => x.id === id);
+      const o = catalogData.outfits.find((x) => x.id === id);
       if (!o) return;
       openModal(`
         <h3>${o.title}</h3>
@@ -438,30 +600,31 @@
       `);
     }
 
-    function openStoreModal() {
+    function openStoreModal(ownerId) {
+      const owner = accountsMap[ownerId] || { id: ownerId, storeName: "VastraHub Store", phone: "N/A" };
       openModal(`
         <h3>Store Details</h3>
-        <p><strong>Name:</strong> ${state.store.name}</p>
-        <p><strong>Store ID:</strong> ${state.store.handle}</p>
-        <p><strong>Contact:</strong> ${state.store.phone || "N/A"}</p>
+        <p><strong>Name:</strong> ${owner.storeName || owner.name || "Store"}</p>
+        <p><strong>Store ID:</strong> ${owner.id}</p>
+        <p><strong>Contact:</strong> ${owner.phone || "N/A"}</p>
         <button class="primary" onclick="closeModal()">Close</button>
       `);
     }
 
     function openCustomerModal(orderId) {
-      const ord = state.orders.find((x) => x.id === orderId);
+      const ord = catalogData.orders.find((x) => x.id === orderId);
       if (!ord) return;
       openModal(`
         <h3>Customer Details</h3>
         <p><strong>Name:</strong> ${ord.customer.name}</p>
-        <p><strong>Customer ID:</strong> ${ord.customer.handle}</p>
+        <p><strong>Customer ID:</strong> ${ord.customer.id}</p>
         <p><strong>Address:</strong> ${ord.customer.address || "Store Visit"}</p>
         <button class="primary" onclick="closeModal()">Close</button>
       `);
     }
 
     function openBuyModal(outfitId, mode) {
-      const o = state.outfits.find((x) => x.id === outfitId);
+      const o = catalogData.outfits.find((x) => x.id === outfitId);
       if (!o) return;
       qrSecondsLeft = 30;
       clearInterval(qrTimerInterval);
@@ -469,7 +632,7 @@
       if (mode === "store") {
         openModal(`
           <h3>Schedule Store Visit — ${o.title}</h3>
-          <p class="muted">Price: ₹${o.price} · Store: ${state.store.name}</p>
+          <p class="muted">Price: ₹${o.price} · Store: ${o.storeName || o.ownerId}</p>
           <label class="muted">Select Size</label>
           <select id="selSize">${o.sizes.map((s) => `<option>${s}</option>`).join("")}</select>
           <label class="muted">Visit Date</label>
@@ -488,7 +651,7 @@
           <div style="background:var(--surface-2);padding:12px;border-radius:10px;text-align:center;">
             <div class="muted">Scan UPI QR & Complete Payment</div>
             <div style="font-size:1.3rem;font-weight:700;margin:6px 0;" id="qrTimerText">00:30</div>
-            <div class="muted" style="font-size:0.75rem;">UPI ID: ${state.store.handle.replace("@","")}@upi</div>
+            <div class="muted" style="font-size:0.75rem;">UPI ID: ${(o.ownerId || "vastrahub").replace("@","")}@upi</div>
           </div>
           <label class="muted">Select Size</label>
           <select id="selSize">${o.sizes.map((s) => `<option>${s}</option>`).join("")}</select>
@@ -510,7 +673,7 @@
     }
 
     function confirmStoreOrder(outfitId) {
-      const o = state.outfits.find((x) => x.id === outfitId);
+      const o = catalogData.outfits.find((x) => x.id === outfitId);
       const date = document.getElementById("visitDate").value;
       const time = document.getElementById("visitTime").value;
       const size = document.getElementById("selSize").value;
@@ -519,14 +682,14 @@
     }
 
     function confirmOnlineOrder(outfitId) {
-      const o = state.outfits.find((x) => x.id === outfitId);
+      const o = catalogData.outfits.find((x) => x.id === outfitId);
       const utr = document.getElementById("utrInput").value.trim();
       const size = document.getElementById("selSize").value;
       if (utr.length < 6) return alert("Please enter valid UTR reference.");
       createOrder(o, size, "Buy Online", { utr });
     }
 
-    function createOrder(outfit, size, mode, meta) {
+    async function createOrder(outfit, size, mode, meta) {
       clearInterval(qrTimerInterval);
       const order = {
         id: "ORD-" + Date.now().toString().slice(-6),
@@ -538,29 +701,31 @@
         stepIndex: 0,
         completed: false,
         createdAt: new Date().toLocaleString(),
-        customer: { ...state.user },
-        store: { ...state.store }
+        customerId: sessionUser.id,
+        ownerId: outfit.ownerId || "@vastrahub",
+        customer: { id: sessionUser.id, name: sessionUser.name, address: sessionUser.address },
+        store: { id: outfit.ownerId || "@vastrahub", name: outfit.storeName || "VastraHub Store" }
       };
-      state.orders.unshift(order);
-      syncDoc("orders", { items: state.orders });
+      catalogData.orders.unshift(order);
+      await persistCatalog();
       closeModal();
       openTab("orders");
     }
 
-    function advanceOrder(orderId) {
-      const ord = state.orders.find((x) => x.id === orderId);
-      if (!ord) return;
+    async function advanceOrder(orderId) {
+      const ord = catalogData.orders.find((x) => x.id === orderId);
+      if (!ord || ord.ownerId !== sessionUser.id) return;
       if (ord.stepIndex < ORDER_STEPS.length - 1) {
         ord.stepIndex += 1;
       }
       if (ord.stepIndex === ORDER_STEPS.length - 1) {
         ord.completed = true;
       }
-      syncDoc("orders", { items: state.orders });
+      await persistCatalog();
       renderOrders();
     }
 
-    function renderOrderCard(ord, isOwnerView) {
+    function renderOrderCard(ord, isOwnerCard) {
       return `
         <div class="order-item">
           <div style="display:flex;justify-content:space-between;gap:8px;">
@@ -571,21 +736,21 @@
             Size: ${ord.size} · Mode: ${ord.mode} · ${ord.createdAt}
           </div>
           <div class="muted" style="margin-top:4px;">
-            ${isOwnerView
-              ? `Customer: <span style="text-decoration:underline;cursor:pointer;" onclick="openCustomerModal('${ord.id}')">${ord.customer.name} (${ord.customer.handle})</span>`
-              : `Store: <span style="text-decoration:underline;cursor:pointer;" onclick="openStoreModal()">${ord.store.name} (${ord.store.handle})</span>`
+            ${isOwnerCard
+              ? `Customer: <span style="text-decoration:underline;cursor:pointer;" onclick="openCustomerModal('${ord.id}')">${ord.customer.name} (${ord.customer.id})</span>`
+              : `Store: <span style="text-decoration:underline;cursor:pointer;" onclick='openStoreModal(${JSON.stringify(ord.ownerId)})'>${ord.store.name} (${ord.ownerId})</span>`
             }
           </div>
           <div class="steps">
             ${ORDER_STEPS.map((st, idx) => `<div class="step ${idx <= ord.stepIndex ? "done" : ""}">${st}</div>`).join("")}
           </div>
-          ${isOwnerView && !ord.completed ? `<button class="primary" onclick="advanceOrder('${ord.id}')">Mark Next Step (${ORDER_STEPS[Math.min(ord.stepIndex + 1, ORDER_STEPS.length - 1)]})</button>` : ""}
+          ${isOwnerCard && !ord.completed ? `<button class="primary" onclick="advanceOrder('${ord.id}')">Mark Next Step (${ORDER_STEPS[Math.min(ord.stepIndex + 1, ORDER_STEPS.length - 1)]})</button>` : ""}
         </div>
       `;
     }
 
     function openReceipt(orderId) {
-      const ord = state.orders.find((x) => x.id === orderId);
+      const ord = catalogData.orders.find((x) => x.id === orderId);
       if (!ord) return;
       openModal(`
         <h3>Order Receipt — ${ord.id}</h3>
@@ -593,18 +758,25 @@
         <p><strong>Amount:</strong> ₹${ord.price}</p>
         <p><strong>Mode:</strong> ${ord.mode}</p>
         <p><strong>Status:</strong> ${ORDER_STEPS[ord.stepIndex]}</p>
-        <p><strong>Customer:</strong> ${ord.customer.name} (${ord.customer.handle})</p>
-        <p><strong>Store:</strong> ${ord.store.name} (${ord.store.handle})</p>
+        <p><strong>Customer:</strong> ${ord.customer.name} (${ord.customer.id})</p>
+        <p><strong>Store:</strong> ${ord.store.name} (${ord.ownerId})</p>
         <button class="primary" onclick="closeModal()">Close</button>
       `);
     }
 
     function renderOrders() {
-      const active = state.orders.filter((o) => !o.completed);
-      const completed = state.orders.filter((o) => o.completed);
-      document.getElementById("activeOrdersList").innerHTML = active.map((o) => renderOrderCard(o, state.role === "owner")).join("") || `<p class="muted">No active orders.</p>`;
-      document.getElementById("shopOrdersList").innerHTML = active.map((o) => renderOrderCard(o, true)).join("") || `<p class="muted">No incoming orders.</p>`;
-      document.getElementById("historyOrdersList").innerHTML = completed.map((o) => renderOrderCard(o, state.role === "owner")).join("") || `<p class="muted">No completed deliveries yet.</p>`;
+      if (!sessionUser) return;
+      const myOrders = sessionUser.role === "owner"
+        ? catalogData.orders.filter((o) => o.ownerId === sessionUser.id)
+        : catalogData.orders.filter((o) => o.customerId === sessionUser.id);
+
+      const active = myOrders.filter((o) => !o.completed);
+      const completed = myOrders.filter((o) => o.completed);
+      const isOwner = sessionUser.role === "owner";
+
+      document.getElementById("activeOrdersList").innerHTML = active.map((o) => renderOrderCard(o, isOwner)).join("") || `<p class="muted">No active orders for ${sessionUser.id}.</p>`;
+      document.getElementById("shopOrdersList").innerHTML = active.map((o) => renderOrderCard(o, true)).join("") || `<p class="muted">No incoming orders for ${sessionUser.id}.</p>`;
+      document.getElementById("historyOrdersList").innerHTML = completed.map((o) => renderOrderCard(o, isOwner)).join("") || `<p class="muted">No completed deliveries yet.</p>`;
     }
 
     function openModal(html) {
@@ -624,7 +796,7 @@
     }
 
     initFirebase();
-    renderAll();
+    syncShellState();
   </script>
 </body>
 </html>
