@@ -6,104 +6,497 @@
   <title>VastraHub — Boutique Marketplace</title>
   <style>
     :root {
-      --bg: #0f1115;
-      --surface: #171a21;
-      --surface-2: #1f2430;
-      --text: #f3f5f8;
-      --muted: #9aa3b2;
-      --accent: #e11d48;
-      --accent-soft: rgba(225, 29, 72, 0.14);
-      --ok: #16a34a;
-      --border: #2a3040;
-      --radius: 14px;
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --surface-2: #eef1f7;
+      --text: #161922;
+      --muted: #5c6578;
+      --accent: #be185d;
+      --accent-hover: #9d174d;
+      --accent-soft: #fdf2f8;
+      --ok-bg: #dcfce7;
+      --ok-text: #15803d;
+      --border: #e2e7f0;
+      --shadow: 0 4px 16px rgba(22, 25, 34, 0.05);
+      --radius: 16px;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 84px; }
+
+    body.dark {
+      --bg: #11141c;
+      --surface: #181c27;
+      --surface-2: #202636;
+      --text: #eef1f7;
+      --muted: #9aa4b8;
+      --accent: #ec4899;
+      --accent-hover: #db2777;
+      --accent-soft: rgba(236, 72, 153, 0.14);
+      --ok-bg: rgba(21, 128, 61, 0.22);
+      --ok-text: #86efac;
+      --border: #2a3145;
+      --shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding-bottom: 86px;
+      transition: background 0.2s ease, color 0.2s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+
     header {
-      position: sticky; top: 0; z-index: 20;
-      background: rgba(15, 17, 21, 0.92); backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border); padding: 12px 16px;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
     }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.12rem; }
-    .brand span.tag { font-size: 0.72rem; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: #fda4af; }
-    .header-actions { display: flex; align-items: center; gap: 8px; }
-    .sync-pill { font-size: 0.72rem; padding: 5px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: #86efac; }
-    .logout-top { font-size: 0.75rem; padding: 5px 10px; border-radius: 999px; background: var(--accent-soft); border: 1px solid var(--accent); color: #fda4af; }
-    .container { max-width: 980px; margin: 0 auto; padding: 16px; }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #7e22ce);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.08rem;
+      letter-spacing: -0.01em;
+    }
+
+    .role-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .id-text {
+      font-size: 0.78rem;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .sync-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .icon-btn, .logout-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .logout-btn {
+      border-color: rgba(190, 24, 93, 0.35);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 18px 16px;
+    }
+
+    .auth-card {
+      max-width: 430px;
+      margin: 20px auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: grid;
+      gap: 14px;
+    }
+
+    .auth-sub {
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 12px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
     .chip {
-      border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      padding: 7px 14px; border-radius: 999px; font-size: 0.85rem; cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
     }
-    .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      gap: 14px;
+    }
+
     .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-      overflow: hidden; display: flex; flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
     }
-    .card img { width: 100%; height: 210px; object-fit: cover; background: var(--surface-2); }
-    .card-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-    .price { font-weight: 700; font-size: 1.05rem; color: #fda4af; }
-    .muted { color: var(--muted); font-size: 0.82rem; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
-    button, input, select, textarea {
-      border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2);
-      color: var(--text); padding: 9px 12px; font-size: 0.9rem; width: 100%;
+
+    .card img {
+      width: 100%;
+      height: 215px;
+      object-fit: cover;
+      background: var(--surface-2);
+      cursor: pointer;
     }
-    .row button, .row .chip, .toolbar button, nav.bottom button, .logout-top, .pw-toggle { width: auto; }
-    button { cursor: pointer; font-weight: 600; }
-    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    button.danger { background: rgba(225, 29, 72, 0.16); border-color: var(--accent); color: #fda4af; }
-    button.ghost { background: transparent; }
-    .section { display: none; }
-    .section.active { display: block; }
-    .form-grid { display: grid; gap: 10px; background: var(--surface); padding: 14px; border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 16px; }
-    .order-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; margin-bottom: 10px; }
-    .steps { display: flex; justify-content: space-between; gap: 4px; margin: 10px 0; font-size: 0.72rem; }
-    .step { flex: 1; text-align: center; padding: 6px 4px; border-radius: 8px; background: var(--surface-2); color: var(--muted); }
-    .step.done { background: rgba(22, 163, 74, 0.2); color: #86efac; font-weight: 600; }
+
+    .card-body {
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+    }
+
+    .meta-line {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .title-text {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .price-text {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    button.btn {
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 9px 13px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    button.btn-danger {
+      background: var(--accent-soft);
+      border-color: rgba(190, 24, 93, 0.35);
+      color: var(--accent);
+    }
+
+    .section {
+      display: none;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      box-shadow: var(--shadow);
+      display: grid;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .heading {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .sub-heading {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin: 14px 0 10px;
+    }
+
+    .order-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 11px;
+      box-shadow: var(--shadow);
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      margin: 11px 0;
+    }
+
+    .step {
+      text-align: center;
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 6px 3px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+
+    .step.done {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      font-weight: 700;
+    }
+
+    .thumbs {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding: 4px 0;
+    }
+
+    .thumbs img {
+      width: 60px;
+      height: 60px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .pw-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .pw-wrap input {
+      padding-right: 42px;
+    }
+
+    .pw-eye {
+      position: absolute;
+      right: 10px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      padding: 4px;
+    }
+
     nav.bottom {
-      position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
-      background: rgba(15, 17, 21, 0.95); border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 25;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 8px;
     }
-    nav.bottom button { border: none; background: transparent; color: var(--muted); padding: 8px 4px; font-size: 0.8rem; }
-    nav.bottom button.active { color: #fda4af; }
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none;
-      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+
+    nav.bottom button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 4px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border-radius: 10px;
+      cursor: pointer;
     }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-      max-width: 440px; width: 100%; padding: 16px; display: grid; gap: 10px; max-height: 88vh; overflow-y: auto;
+
+    nav.bottom button.active {
+      background: var(--accent-soft);
+      color: var(--accent);
     }
-    .thumbs { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0; }
-    .thumbs img { width: 54px; height: 54px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
-    .pw-wrap { position: relative; display: flex; align-items: center; }
-    .pw-wrap input { width: 100%; padding-right: 40px; }
-    .pw-toggle { position: absolute; right: 8px; background: transparent; border: none; padding: 4px; display: flex; }
-    .auth-box { max-width: 420px; margin: 24px auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; display: grid; gap: 12px; }
-    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-bg.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      max-width: 440px;
+      width: 100%;
+      padding: 18px;
+      display: grid;
+      gap: 10px;
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow);
+    }
   </style>
 </head>
 <body>
-  <!-- Auth Gate (Shown when logged out on this device) -->
+  <!-- Login & Register View -->
   <div id="authGate" class="container">
-    <div class="auth-box">
-      <div class="brand" style="justify-content:space-between;">
-        <span>VastraHub</span>
-        <span class="sync-pill" id="authSyncStatus">Cloud Sync Ready</span>
+    <div class="auth-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div class="brand">
+          <div class="brand-mark">V</div>
+          <span class="brand-title">VastraHub</span>
+        </div>
+        <div class="header-right">
+          <span class="sync-badge" id="authSyncBadge">Cloud Live</span>
+          <button type="button" class="icon-btn" onclick="toggleTheme()">Theme</button>
+        </div>
       </div>
-      <p class="muted">Har account ki ID aur password alag hota hai. Apni ID se Login ya Register karo.</p>
 
-      <div class="auth-tabs">
-        <button type="button" class="chip active" id="btnShowLogin" onclick="setAuthMode('login')">Login</button>
-        <button type="button" class="chip" id="btnShowRegister" onclick="setAuthMode('register')">Register</button>
+      <p class="auth-sub">Naye phone ya naye tab mein apni alag ID aur password se Login ya Register karo.</p>
+
+      <div class="seg-tabs">
+        <button type="button" class="seg-btn active" id="segLogin" onclick="switchAuthTab('login')">Login</button>
+        <button type="button" class="seg-btn" id="segRegister" onclick="switchAuthTab('register')">Register</button>
       </div>
 
-      <!-- Login Form -->
       <form id="loginForm" onsubmit="handleLogin(event)" style="display:grid;gap:10px;">
         <select id="loginRole">
           <option value="customer">Customer</option>
@@ -112,17 +505,16 @@
         <input id="loginId" placeholder="User ID / @handle (e.g. @aayan123)" required />
         <div class="pw-wrap">
           <input id="loginPass" type="password" placeholder="Password / PIN" required />
-          <button type="button" class="pw-toggle" onclick="toggleGatePass('loginPass')" aria-label="Toggle password">
+          <button type="button" class="pw-eye" onclick="togglePass('loginPass')" aria-label="Show password">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
               <circle cx="12" cy="12" r="3"/>
             </svg>
           </button>
         </div>
-        <button type="submit" class="primary">Login</button>
+        <button type="submit" class="btn btn-primary">Login</button>
       </form>
 
-      <!-- Register Form -->
       <form id="registerForm" onsubmit="handleRegister(event)" style="display:none;gap:10px;">
         <select id="regRole">
           <option value="customer">Customer</option>
@@ -134,65 +526,68 @@
         <input id="regAddress" placeholder="Address / Store Location" required />
         <div class="pw-wrap">
           <input id="regPass" type="password" placeholder="Create Password / PIN (min 4 chars)" minlength="4" required />
-          <button type="button" class="pw-toggle" onclick="toggleGatePass('regPass')" aria-label="Toggle password">
+          <button type="button" class="pw-eye" onclick="togglePass('regPass')" aria-label="Show password">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
               <circle cx="12" cy="12" r="3"/>
             </svg>
           </button>
         </div>
-        <button type="submit" class="primary">Create Account & Login</button>
+        <button type="submit" class="btn btn-primary">Create Account</button>
       </form>
     </div>
   </div>
 
-  <!-- Main App (Visible only after login on this device) -->
+  <!-- Main Workspace -->
   <div id="appShell" style="display:none;">
     <header>
       <div class="brand">
-        <span>VastraHub</span>
-        <span class="tag" id="roleBadge">Customer</span>
-        <span class="muted" id="activeIdBadge"></span>
+        <div class="brand-mark">V</div>
+        <span class="brand-title">VastraHub</span>
+        <span class="role-pill" id="rolePill">Customer</span>
+        <span class="id-text" id="idLabel"></span>
       </div>
-      <div class="header-actions">
-        <div class="sync-pill" id="syncStatus">Cloud Live</div>
-        <button type="button" class="logout-top" onclick="logoutAccount()">Logout</button>
+      <div class="header-right">
+        <span class="sync-badge" id="syncBadge">Cloud Live</span>
+        <button type="button" class="icon-btn" onclick="toggleTheme()">Theme</button>
+        <button type="button" class="logout-btn" onclick="logoutAccount()">Logout</button>
       </div>
     </header>
 
     <main class="container">
-      <!-- Explore Section -->
+      <!-- Explore -->
       <section id="tab-explore" class="section active">
-        <div class="toolbar" id="categoryBar">
-          <button class="chip active" data-cat="All">All</button>
-          <button class="chip" data-cat="Men">Men</button>
-          <button class="chip" data-cat="Women">Women</button>
-          <button class="chip" data-cat="Kids">Kids</button>
+        <div class="filter-row" id="categoryBar">
+          <button type="button" class="chip active" data-cat="All">All</button>
+          <button type="button" class="chip" data-cat="Men">Men</button>
+          <button type="button" class="chip" data-cat="Women">Women</button>
+          <button type="button" class="chip" data-cat="Kids">Kids</button>
         </div>
         <div class="grid" id="outfitGrid"></div>
       </section>
 
-      <!-- Orders Section -->
+      <!-- Orders -->
       <section id="tab-orders" class="section">
-        <h2 style="margin-bottom:12px;">My Active Orders</h2>
+        <h2 class="heading">Active Orders</h2>
         <div id="activeOrdersList"></div>
       </section>
 
-      <!-- Shop Owner Section -->
+      <!-- Shop Owner -->
       <section id="tab-shop" class="section">
-        <h2 style="margin-bottom:12px;">Shop Studio</h2>
-        <div class="form-grid">
+        <h2 class="heading">Shop Studio</h2>
+        <div class="panel">
           <input id="shopNameInput" placeholder="Store Name" />
-          <input id="shopHandleInput" placeholder="Store Handle (@handle)" readonly />
+          <input id="shopHandleInput" placeholder="Store ID (@handle)" readonly />
           <input id="shopPhoneInput" placeholder="Contact Number" />
-          <div class="row">
-            <button class="primary" onclick="saveStoreProfile()">Save Store Profile</button>
-            <button type="button" class="danger" onclick="logoutAccount()">Logout</button>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" onclick="saveStoreProfile()">Save Store Profile</button>
+            <button type="button" class="btn" onclick="logoutAccount()">Logout</button>
+            <button type="button" class="btn btn-danger" onclick="deleteAccountPermanently()">Delete Account</button>
           </div>
         </div>
 
-        <form class="form-grid" onsubmit="addOutfit(event)">
-          <strong>Add New Outfit</strong>
+        <form class="panel" onsubmit="addOutfit(event)">
+          <div class="title-text">Add New Outfit</div>
           <input id="outfitTitle" placeholder="Outfit Title" required />
           <input id="outfitPrice" type="number" min="1" placeholder="Price (INR)" required />
           <select id="outfitCategory">
@@ -201,45 +596,46 @@
             <option value="Kids">Kids</option>
           </select>
           <input id="outfitSizes" placeholder="Sizes (e.g. S, M, L, XL)" value="S, M, L, XL" />
-          <label class="muted">Upload up to 10 photos:</label>
+          <span class="meta-line">Upload up to 10 photos</span>
           <input id="outfitPhotos" type="file" accept="image/*" multiple onchange="handlePhotoPreview(event)" />
           <div class="thumbs" id="photoPreview"></div>
-          <button class="primary" type="submit">Publish Outfit</button>
+          <button type="submit" class="btn btn-primary">Publish Outfit</button>
         </form>
 
-        <h3 style="margin-bottom:10px;">Manage Incoming Orders</h3>
+        <h3 class="sub-heading">Incoming Orders</h3>
         <div id="shopOrdersList"></div>
       </section>
 
-      <!-- Account & History Section -->
+      <!-- Account & History -->
       <section id="tab-account" class="section">
-        <h2 style="margin-bottom:12px;">Account & History</h2>
-        <div class="form-grid">
+        <h2 class="heading">Account & History</h2>
+        <div class="panel">
           <input id="userNameInput" placeholder="Your Name" />
           <input id="userHandleInput" placeholder="Your ID / @handle" readonly />
           <input id="userAddressInput" placeholder="Delivery Address" />
-          <div class="row">
-            <button class="primary" onclick="saveUserProfile()">Save Profile</button>
-            <button type="button" class="danger" onclick="logoutAccount()">Logout</button>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" onclick="saveUserProfile()">Save Profile</button>
+            <button type="button" class="btn" onclick="logoutAccount()">Logout</button>
+            <button type="button" class="btn btn-danger" onclick="deleteAccountPermanently()">Delete Account</button>
           </div>
         </div>
 
-        <h3 style="margin:14px 0 8px;">Delivery Completed is Here</h3>
+        <h3 class="sub-heading">Delivery Completed is Here</h3>
         <div id="historyOrdersList"></div>
       </section>
     </main>
 
     <nav class="bottom">
-      <button class="active" data-tab="explore" onclick="openTab('explore')">Explore</button>
-      <button data-tab="orders" onclick="openTab('orders')">Orders</button>
-      <button data-tab="shop" id="navShopBtn" onclick="openTab('shop')">Shop</button>
-      <button data-tab="account" onclick="openTab('account')">Account</button>
+      <button type="button" class="active" data-tab="explore" onclick="openTab('explore')">Explore</button>
+      <button type="button" data-tab="orders" onclick="openTab('orders')">Orders</button>
+      <button type="button" data-tab="shop" id="navShopBtn" onclick="openTab('shop')">Shop</button>
+      <button type="button" data-tab="account" onclick="openTab('account')">Account</button>
     </nav>
   </div>
 
   <!-- Modal -->
-  <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this)closeModal()">
-    <div class="modal" id="modalBox"></div>
+  <div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+    <div class="modal-box" id="modalBox"></div>
   </div>
 
   <!-- Firebase Compat SDKs -->
@@ -257,50 +653,39 @@
     };
 
     const ORDER_STEPS = ["Placed", "Confirmed", "Packed", "Out for Delivery", "Delivered"];
-    const SESSION_KEY = "vastrahub_device_session_v2";
-    const ACCOUNTS_KEY = "vastrahub_accounts_cache_v2";
-    const CATALOG_KEY = "vastrahub_catalog_cache_v2";
+    const SESSION_KEY = "vh_session_v4";
+    const ACCOUNTS_KEY = "vh_accounts_v4";
+    const CATALOG_KEY = "vh_catalog_v4";
+    const THEME_KEY = "vh_theme_v4";
 
     let db = null;
     let draftPhotos = [];
     let activeCategory = "All";
-    let qrTimerInterval = null;
-    let qrSecondsLeft = 30;
+    let qrTimer = null;
+    let qrLeft = 30;
 
     let sessionUser = loadJson(SESSION_KEY, null);
     let accountsMap = loadJson(ACCOUNTS_KEY, {});
     let catalogData = loadJson(CATALOG_KEY, {
-      outfits: [
-        {
-          id: "sample-1",
-          ownerId: "@vastrahub",
-          storeName: "VastraHub Store",
-          storePhone: "+91 90000 00000",
-          title: "Classic Linen Kurta Set",
-          price: 1499,
-          category: "Men",
-          sizes: ["S", "M", "L", "XL"],
-          photos: ["https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=600&auto=format&fit=crop&q=60"]
-        },
-        {
-          id: "sample-2",
-          ownerId: "@vastrahub",
-          storeName: "VastraHub Store",
-          storePhone: "+91 90000 00000",
-          title: "Embroidered Festive Anarkali",
-          price: 2699,
-          category: "Women",
-          sizes: ["S", "M", "L"],
-          photos: ["https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=600&auto=format&fit=crop&q=60"]
-        }
-      ],
+      outfits: [],
       orders: []
     });
 
+    function applyTheme() {
+      const mode = localStorage.getItem(THEME_KEY) || "light";
+      document.body.classList.toggle("dark", mode === "dark");
+    }
+
+    function toggleTheme() {
+      const isDark = document.body.classList.contains("dark");
+      localStorage.setItem(THEME_KEY, isDark ? "light" : "dark");
+      applyTheme();
+    }
+
     function loadJson(key, fallback) {
       try {
-        const val = JSON.parse(localStorage.getItem(key));
-        return val !== null ? val : fallback;
+        const parsed = JSON.parse(localStorage.getItem(key));
+        return parsed !== null ? parsed : fallback;
       } catch {
         return fallback;
       }
@@ -316,15 +701,15 @@
       return clean.startsWith("@") ? clean : "@" + clean;
     }
 
-    function setAuthMode(mode) {
-      const isLogin = mode === "login";
-      document.getElementById("loginForm").style.display = isLogin ? "grid" : "none";
-      document.getElementById("registerForm").style.display = isLogin ? "none" : "grid";
-      document.getElementById("btnShowLogin").classList.toggle("active", isLogin);
-      document.getElementById("btnShowRegister").classList.toggle("active", !isLogin);
+    function switchAuthTab(mode) {
+      const login = mode === "login";
+      document.getElementById("loginForm").style.display = login ? "grid" : "none";
+      document.getElementById("registerForm").style.display = login ? "none" : "grid";
+      document.getElementById("segLogin").classList.toggle("active", login);
+      document.getElementById("segRegister").classList.toggle("active", !login);
     }
 
-    function toggleGatePass(id) {
+    function togglePass(id) {
       const inp = document.getElementById(id);
       inp.type = inp.type === "password" ? "text" : "password";
     }
@@ -333,32 +718,40 @@
       try {
         firebase.initializeApp(firebaseConfig);
         db = firebase.firestore();
-        document.getElementById("syncStatus").textContent = "Cloud Live";
-        document.getElementById("authSyncStatus").textContent = "Cloud Live";
+        document.getElementById("syncBadge").textContent = "Cloud Live";
+        document.getElementById("authSyncBadge").textContent = "Cloud Live";
 
-        db.collection("vh_accounts").onSnapshot((snap) => {
+        db.collection("vh_accounts_v4").onSnapshot((snap) => {
+          const nextMap = {};
           snap.forEach((doc) => {
-            accountsMap[doc.id] = doc.data();
+            nextMap[doc.id] = doc.data();
           });
+          accountsMap = nextMap;
           saveJson(ACCOUNTS_KEY, accountsMap);
-          if (sessionUser && accountsMap[sessionUser.id]) {
-            sessionUser = { ...sessionUser, ...accountsMap[sessionUser.id] };
-            saveJson(SESSION_KEY, sessionUser);
-            syncShellState();
+          if (sessionUser) {
+            if (!accountsMap[sessionUser.id]) {
+              sessionUser = null;
+              localStorage.removeItem(SESSION_KEY);
+              syncShell();
+            } else {
+              sessionUser = { ...sessionUser, ...accountsMap[sessionUser.id] };
+              saveJson(SESSION_KEY, sessionUser);
+              syncShell();
+            }
           }
         });
 
-        db.collection("vh_state").doc("catalog").onSnapshot((doc) => {
+        db.collection("vh_state_v4").doc("catalog").onSnapshot((doc) => {
           if (doc.exists) {
-            catalogData.outfits = Array.isArray(doc.data().outfits) ? doc.data().outfits : catalogData.outfits;
-            catalogData.orders = Array.isArray(doc.data().orders) ? doc.data().orders : catalogData.orders;
+            catalogData.outfits = Array.isArray(doc.data().outfits) ? doc.data().outfits : [];
+            catalogData.orders = Array.isArray(doc.data().orders) ? doc.data().orders : [];
             saveJson(CATALOG_KEY, catalogData);
             if (sessionUser) renderAll();
           }
         });
-      } catch (e) {
-        document.getElementById("syncStatus").textContent = "Local Fallback";
-        document.getElementById("authSyncStatus").textContent = "Local Fallback";
+      } catch {
+        document.getElementById("syncBadge").textContent = "Local Mode";
+        document.getElementById("authSyncBadge").textContent = "Local Mode";
       }
     }
 
@@ -366,18 +759,14 @@
       accountsMap[acc.id] = acc;
       saveJson(ACCOUNTS_KEY, accountsMap);
       if (db) {
-        try {
-          await db.collection("vh_accounts").doc(acc.id).set(acc, { merge: true });
-        } catch {}
+        try { await db.collection("vh_accounts_v4").doc(acc.id).set(acc, { merge: true }); } catch {}
       }
     }
 
     async function persistCatalog() {
       saveJson(CATALOG_KEY, catalogData);
       if (db) {
-        try {
-          await db.collection("vh_state").doc("catalog").set(catalogData, { merge: true });
-        } catch {}
+        try { await db.collection("vh_state_v4").doc("catalog").set(catalogData, { merge: true }); } catch {}
       }
     }
 
@@ -391,9 +780,9 @@
       const password = document.getElementById("regPass").value;
 
       if (!id || id.length < 2) return alert("Valid ID daalo.");
-      if (accountsMap[id]) return alert("Yeh ID pehle se registered hai. Login karo ya nayi ID lo.");
+      if (accountsMap[id]) return alert("Yeh ID pehle se registered hai.");
 
-      const newAcc = {
+      const acc = {
         id,
         role,
         name,
@@ -404,11 +793,11 @@
         createdAt: Date.now()
       };
 
-      await persistAccount(newAcc);
-      sessionUser = { ...newAcc };
+      await persistAccount(acc);
+      sessionUser = { ...acc };
       saveJson(SESSION_KEY, sessionUser);
       e.target.reset();
-      syncShellState();
+      syncShell();
     }
 
     async function handleLogin(e) {
@@ -420,7 +809,7 @@
       let acc = accountsMap[id];
       if (!acc && db) {
         try {
-          const snap = await db.collection("vh_accounts").doc(id).get();
+          const snap = await db.collection("vh_accounts_v4").doc(id).get();
           if (snap.exists) {
             acc = snap.data();
             accountsMap[id] = acc;
@@ -436,30 +825,62 @@
       sessionUser = { ...acc };
       saveJson(SESSION_KEY, sessionUser);
       e.target.reset();
-      syncShellState();
+      syncShell();
     }
 
     function logoutAccount() {
       sessionUser = null;
       localStorage.removeItem(SESSION_KEY);
       closeModal();
-      syncShellState();
+      syncShell();
     }
 
-    function syncShellState() {
-      const authGate = document.getElementById("authGate");
-      const appShell = document.getElementById("appShell");
+    async function deleteAccountPermanently() {
+      if (!sessionUser || !sessionUser.id) return;
+      const targetId = sessionUser.id;
+      const targetRole = sessionUser.role;
+      const ok = confirm(`Kya aap ${targetId} account aur iska saara data (profile, outfits, orders) hamesha ke liye delete karna chahte hain?`);
+      if (!ok) return;
+
+      delete accountsMap[targetId];
+      saveJson(ACCOUNTS_KEY, accountsMap);
+
+      if (targetRole === "owner") {
+        catalogData.outfits = catalogData.outfits.filter((o) => o.ownerId !== targetId);
+        catalogData.orders = catalogData.orders.filter((o) => o.ownerId !== targetId);
+      } else {
+        catalogData.orders = catalogData.orders.filter((o) => o.customerId !== targetId);
+      }
+      saveJson(CATALOG_KEY, catalogData);
+
+      if (db) {
+        try {
+          await db.collection("vh_accounts_v4").doc(targetId).delete();
+          await db.collection("vh_state_v4").doc("catalog").set(catalogData);
+        } catch {}
+      }
+
+      sessionUser = null;
+      localStorage.removeItem(SESSION_KEY);
+      closeModal();
+      syncShell();
+      alert("Account aur iska data sab jagah se delete ho gaya.");
+    }
+
+    function syncShell() {
+      const gate = document.getElementById("authGate");
+      const shell = document.getElementById("appShell");
       if (!sessionUser || !sessionUser.id) {
-        authGate.style.display = "block";
-        appShell.style.display = "none";
+        gate.style.display = "block";
+        shell.style.display = "none";
         return;
       }
-      authGate.style.display = "none";
-      appShell.style.display = "block";
+      gate.style.display = "none";
+      shell.style.display = "block";
 
       const isOwner = sessionUser.role === "owner";
-      document.getElementById("roleBadge").textContent = isOwner ? "Shop Owner" : "Customer";
-      document.getElementById("activeIdBadge").textContent = sessionUser.id;
+      document.getElementById("rolePill").textContent = isOwner ? "Shop Owner" : "Customer";
+      document.getElementById("idLabel").textContent = sessionUser.id;
       document.getElementById("navShopBtn").style.display = isOwner ? "block" : "none";
 
       if (!isOwner && document.getElementById("tab-shop").classList.contains("active")) {
@@ -470,9 +891,7 @@
     }
 
     function openTab(tabName) {
-      if (tabName === "shop" && sessionUser?.role !== "owner") {
-        tabName = "explore";
-      }
+      if (tabName === "shop" && sessionUser?.role !== "owner") tabName = "explore";
       document.querySelectorAll(".section").forEach((s) => s.classList.remove("active"));
       document.getElementById("tab-" + tabName).classList.add("active");
       document.querySelectorAll("nav.bottom button").forEach((b) => {
@@ -486,7 +905,6 @@
       document.getElementById("userNameInput").value = sessionUser.name || "";
       document.getElementById("userHandleInput").value = sessionUser.id || "";
       document.getElementById("userAddressInput").value = sessionUser.address || "";
-
       if (sessionUser.role === "owner") {
         document.getElementById("shopNameInput").value = sessionUser.storeName || sessionUser.name || "";
         document.getElementById("shopHandleInput").value = sessionUser.id || "";
@@ -515,17 +933,17 @@
     function handlePhotoPreview(e) {
       const files = Array.from(e.target.files || []).slice(0, 10);
       draftPhotos = [];
-      const preview = document.getElementById("photoPreview");
-      preview.innerHTML = "";
-      files.forEach((file) => {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
+      const box = document.getElementById("photoPreview");
+      box.innerHTML = "";
+      files.forEach((f) => {
+        const r = new FileReader();
+        r.onload = (ev) => {
           draftPhotos.push(ev.target.result);
           const img = document.createElement("img");
           img.src = ev.target.result;
-          preview.appendChild(img);
+          box.appendChild(img);
         };
-        reader.readAsDataURL(file);
+        r.readAsDataURL(f);
       });
     }
 
@@ -538,7 +956,7 @@
       const sizes = document.getElementById("outfitSizes").value.split(",").map((s) => s.trim()).filter(Boolean);
       const photos = draftPhotos.length ? draftPhotos : ["https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=600&auto=format&fit=crop&q=60"];
 
-      const item = {
+      catalogData.outfits.unshift({
         id: "outfit-" + Date.now(),
         ownerId: sessionUser.id,
         storeName: sessionUser.storeName || sessionUser.name,
@@ -548,8 +966,7 @@
         category,
         sizes: sizes.length ? sizes : ["Free Size"],
         photos
-      };
-      catalogData.outfits.unshift(item);
+      });
       await persistCatalog();
       e.target.reset();
       draftPhotos = [];
@@ -569,45 +986,45 @@
       const list = activeCategory === "All" ? catalogData.outfits : catalogData.outfits.filter((o) => o.category === activeCategory);
       grid.innerHTML = list.map((o) => `
         <div class="card">
-          <img src="${o.photos[0]}" alt="${o.title}" onclick='viewOutfit(${JSON.stringify(o.id)})' style="cursor:pointer;" />
+          <img src="${o.photos[0]}" alt="${o.title}" onclick='viewOutfit(${JSON.stringify(o.id)})' />
           <div class="card-body">
-            <div class="muted">${o.category} · <span style="text-decoration:underline;cursor:pointer;" onclick='openStoreModal(${JSON.stringify(o.ownerId)})'>${o.storeName || o.ownerId}</span></div>
-            <strong>${o.title}</strong>
-            <div class="price">₹${o.price}</div>
-            <div class="muted">Sizes: ${o.sizes.join(", ")}</div>
-            <div class="row">
-              <button class="primary" onclick="openBuyModal('${o.id}', 'online')">Buy Online</button>
-              <button onclick="openBuyModal('${o.id}', 'store')">Buy at Store</button>
+            <div class="meta-line">${o.category} · <span style="text-decoration:underline;cursor:pointer;" onclick='openStoreModal(${JSON.stringify(o.ownerId)})'>${o.storeName || o.ownerId}</span></div>
+            <div class="title-text">${o.title}</div>
+            <div class="price-text">₹${o.price}</div>
+            <div class="meta-line">Sizes: ${o.sizes.join(", ")}</div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" onclick="openBuyModal('${o.id}', 'online')">Buy Online</button>
+              <button type="button" class="btn" onclick="openBuyModal('${o.id}', 'store')">Buy at Store</button>
             </div>
           </div>
         </div>
-      `).join("") || `<p class="muted">No outfits found in ${activeCategory}.</p>`;
+      `).join("") || `<p class="meta-line">No outfits available yet. Shop owners can add outfits from Shop tab.</p>`;
     }
 
     function viewOutfit(id) {
       const o = catalogData.outfits.find((x) => x.id === id);
       if (!o) return;
       openModal(`
-        <h3>${o.title}</h3>
-        <div class="price">₹${o.price}</div>
-        <div class="muted">Category: ${o.category} | Sizes: ${o.sizes.join(", ")}</div>
-        <div class="thumbs">${o.photos.map((p) => `<img src="${p}" style="width:90px;height:90px;" />`).join("")}</div>
-        <div class="row">
-          <button class="primary" onclick="closeModal();openBuyModal('${o.id}', 'online')">Buy Online</button>
-          <button onclick="closeModal();openBuyModal('${o.id}', 'store')">Buy at Store</button>
-          <button class="ghost" onclick="closeModal()">Close</button>
+        <div class="title-text">${o.title}</div>
+        <div class="price-text">₹${o.price}</div>
+        <div class="meta-line">Category: ${o.category} | Sizes: ${o.sizes.join(", ")}</div>
+        <div class="thumbs">${o.photos.map((p) => `<img src="${p}" style="width:92px;height:92px;" />`).join("")}</div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" onclick="closeModal();openBuyModal('${o.id}', 'online')">Buy Online</button>
+          <button type="button" class="btn" onclick="closeModal();openBuyModal('${o.id}', 'store')">Buy at Store</button>
+          <button type="button" class="btn" onclick="closeModal()">Close</button>
         </div>
       `);
     }
 
     function openStoreModal(ownerId) {
-      const owner = accountsMap[ownerId] || { id: ownerId, storeName: "VastraHub Store", phone: "N/A" };
+      const owner = accountsMap[ownerId] || { id: ownerId, storeName: "Shop", phone: "N/A" };
       openModal(`
-        <h3>Store Details</h3>
+        <div class="title-text">Store Details</div>
         <p><strong>Name:</strong> ${owner.storeName || owner.name || "Store"}</p>
         <p><strong>Store ID:</strong> ${owner.id}</p>
         <p><strong>Contact:</strong> ${owner.phone || "N/A"}</p>
-        <button class="primary" onclick="closeModal()">Close</button>
+        <button type="button" class="btn btn-primary" onclick="closeModal()">Close</button>
       `);
     }
 
@@ -615,59 +1032,54 @@
       const ord = catalogData.orders.find((x) => x.id === orderId);
       if (!ord) return;
       openModal(`
-        <h3>Customer Details</h3>
+        <div class="title-text">Customer Details</div>
         <p><strong>Name:</strong> ${ord.customer.name}</p>
         <p><strong>Customer ID:</strong> ${ord.customer.id}</p>
         <p><strong>Address:</strong> ${ord.customer.address || "Store Visit"}</p>
-        <button class="primary" onclick="closeModal()">Close</button>
+        <button type="button" class="btn btn-primary" onclick="closeModal()">Close</button>
       `);
     }
 
     function openBuyModal(outfitId, mode) {
       const o = catalogData.outfits.find((x) => x.id === outfitId);
       if (!o) return;
-      qrSecondsLeft = 30;
-      clearInterval(qrTimerInterval);
+      qrLeft = 30;
+      clearInterval(qrTimer);
 
       if (mode === "store") {
         openModal(`
-          <h3>Schedule Store Visit — ${o.title}</h3>
-          <p class="muted">Price: ₹${o.price} · Store: ${o.storeName || o.ownerId}</p>
-          <label class="muted">Select Size</label>
+          <div class="title-text">Schedule Store Visit</div>
+          <div class="meta-line">${o.title} · ₹${o.price} · ${o.storeName || o.ownerId}</div>
           <select id="selSize">${o.sizes.map((s) => `<option>${s}</option>`).join("")}</select>
-          <label class="muted">Visit Date</label>
           <input type="date" id="visitDate" required />
-          <label class="muted">Preferred Time</label>
           <input type="time" id="visitTime" required />
-          <div class="row">
-            <button class="primary" onclick="confirmStoreOrder('${o.id}')">Book Visit</button>
-            <button class="ghost" onclick="closeModal()">Cancel</button>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" onclick="confirmStoreOrder('${o.id}')">Book Visit</button>
+            <button type="button" class="btn" onclick="closeModal()">Cancel</button>
           </div>
         `);
       } else {
         openModal(`
-          <h3>Online Checkout — ${o.title}</h3>
-          <p class="price">₹${o.price}</p>
-          <div style="background:var(--surface-2);padding:12px;border-radius:10px;text-align:center;">
-            <div class="muted">Scan UPI QR & Complete Payment</div>
-            <div style="font-size:1.3rem;font-weight:700;margin:6px 0;" id="qrTimerText">00:30</div>
-            <div class="muted" style="font-size:0.75rem;">UPI ID: ${(o.ownerId || "vastrahub").replace("@","")}@upi</div>
+          <div class="title-text">Online Checkout</div>
+          <div class="price-text">${o.title} — ₹${o.price}</div>
+          <div style="background:var(--surface-2);padding:12px;border-radius:12px;text-align:center;">
+            <div class="meta-line">Scan UPI QR & Complete Payment</div>
+            <div style="font-size:1.25rem;font-weight:800;margin:4px 0;" id="qrTimerText">00:30</div>
+            <div class="meta-line">UPI ID: ${(o.ownerId || "store").replace("@","")}@upi</div>
           </div>
-          <label class="muted">Select Size</label>
           <select id="selSize">${o.sizes.map((s) => `<option>${s}</option>`).join("")}</select>
-          <input id="utrInput" maxlength="12" placeholder="Enter 12-digit UTR Number" />
-          <label class="muted">Payment Screenshot (optional)</label>
+          <input id="utrInput" maxlength="12" placeholder="Enter UTR Reference" />
           <input id="payProof" type="file" accept="image/*" />
-          <div class="row">
-            <button class="primary" onclick="confirmOnlineOrder('${o.id}')">Submit Order</button>
-            <button class="ghost" onclick="closeModal()">Cancel</button>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" onclick="confirmOnlineOrder('${o.id}')">Submit Order</button>
+            <button type="button" class="btn" onclick="closeModal()">Cancel</button>
           </div>
         `);
-        qrTimerInterval = setInterval(() => {
-          qrSecondsLeft = Math.max(0, qrSecondsLeft - 1);
+        qrTimer = setInterval(() => {
+          qrLeft = Math.max(0, qrLeft - 1);
           const el = document.getElementById("qrTimerText");
-          if (el) el.textContent = "00:" + String(qrSecondsLeft).padStart(2, "0");
-          if (qrSecondsLeft === 0) clearInterval(qrTimerInterval);
+          if (el) el.textContent = "00:" + String(qrLeft).padStart(2, "0");
+          if (qrLeft === 0) clearInterval(qrTimer);
         }, 1000);
       }
     }
@@ -690,8 +1102,8 @@
     }
 
     async function createOrder(outfit, size, mode, meta) {
-      clearInterval(qrTimerInterval);
-      const order = {
+      clearInterval(qrTimer);
+      catalogData.orders.unshift({
         id: "ORD-" + Date.now().toString().slice(-6),
         outfitTitle: outfit.title,
         price: outfit.price,
@@ -702,11 +1114,10 @@
         completed: false,
         createdAt: new Date().toLocaleString(),
         customerId: sessionUser.id,
-        ownerId: outfit.ownerId || "@vastrahub",
+        ownerId: outfit.ownerId,
         customer: { id: sessionUser.id, name: sessionUser.name, address: sessionUser.address },
-        store: { id: outfit.ownerId || "@vastrahub", name: outfit.storeName || "VastraHub Store" }
-      };
-      catalogData.orders.unshift(order);
+        store: { id: outfit.ownerId, name: outfit.storeName || "Store" }
+      });
       await persistCatalog();
       closeModal();
       openTab("orders");
@@ -715,36 +1126,30 @@
     async function advanceOrder(orderId) {
       const ord = catalogData.orders.find((x) => x.id === orderId);
       if (!ord || ord.ownerId !== sessionUser.id) return;
-      if (ord.stepIndex < ORDER_STEPS.length - 1) {
-        ord.stepIndex += 1;
-      }
-      if (ord.stepIndex === ORDER_STEPS.length - 1) {
-        ord.completed = true;
-      }
+      if (ord.stepIndex < ORDER_STEPS.length - 1) ord.stepIndex += 1;
+      if (ord.stepIndex === ORDER_STEPS.length - 1) ord.completed = true;
       await persistCatalog();
       renderOrders();
     }
 
     function renderOrderCard(ord, isOwnerCard) {
       return `
-        <div class="order-item">
+        <div class="order-card">
           <div style="display:flex;justify-content:space-between;gap:8px;">
-            <strong style="cursor:pointer;text-decoration:underline;" onclick="openReceipt('${ord.id}')">${ord.id} · ${ord.outfitTitle}</strong>
-            <span class="price">₹${ord.price}</span>
+            <span class="title-text" style="cursor:pointer;text-decoration:underline;" onclick="openReceipt('${ord.id}')">${ord.id} · ${ord.outfitTitle}</span>
+            <span class="price-text">₹${ord.price}</span>
           </div>
-          <div class="muted" style="margin-top:4px;">
-            Size: ${ord.size} · Mode: ${ord.mode} · ${ord.createdAt}
-          </div>
-          <div class="muted" style="margin-top:4px;">
+          <div class="meta-line" style="margin-top:4px;">Size: ${ord.size} · Mode: ${ord.mode} · ${ord.createdAt}</div>
+          <div class="meta-line" style="margin-top:3px;">
             ${isOwnerCard
               ? `Customer: <span style="text-decoration:underline;cursor:pointer;" onclick="openCustomerModal('${ord.id}')">${ord.customer.name} (${ord.customer.id})</span>`
               : `Store: <span style="text-decoration:underline;cursor:pointer;" onclick='openStoreModal(${JSON.stringify(ord.ownerId)})'>${ord.store.name} (${ord.ownerId})</span>`
             }
           </div>
           <div class="steps">
-            ${ORDER_STEPS.map((st, idx) => `<div class="step ${idx <= ord.stepIndex ? "done" : ""}">${st}</div>`).join("")}
+            ${ORDER_STEPS.map((st, i) => `<div class="step ${i <= ord.stepIndex ? "done" : ""}">${st}</div>`).join("")}
           </div>
-          ${isOwnerCard && !ord.completed ? `<button class="primary" onclick="advanceOrder('${ord.id}')">Mark Next Step (${ORDER_STEPS[Math.min(ord.stepIndex + 1, ORDER_STEPS.length - 1)]})</button>` : ""}
+          ${isOwnerCard && !ord.completed ? `<button type="button" class="btn btn-primary" onclick="advanceOrder('${ord.id}')">Mark Next Step (${ORDER_STEPS[Math.min(ord.stepIndex + 1, ORDER_STEPS.length - 1)]})</button>` : ""}
         </div>
       `;
     }
@@ -753,40 +1158,39 @@
       const ord = catalogData.orders.find((x) => x.id === orderId);
       if (!ord) return;
       openModal(`
-        <h3>Order Receipt — ${ord.id}</h3>
+        <div class="title-text">Order Receipt — ${ord.id}</div>
         <p><strong>Item:</strong> ${ord.outfitTitle} (Size: ${ord.size})</p>
         <p><strong>Amount:</strong> ₹${ord.price}</p>
         <p><strong>Mode:</strong> ${ord.mode}</p>
         <p><strong>Status:</strong> ${ORDER_STEPS[ord.stepIndex]}</p>
         <p><strong>Customer:</strong> ${ord.customer.name} (${ord.customer.id})</p>
         <p><strong>Store:</strong> ${ord.store.name} (${ord.ownerId})</p>
-        <button class="primary" onclick="closeModal()">Close</button>
+        <button type="button" class="btn btn-primary" onclick="closeModal()">Close</button>
       `);
     }
 
     function renderOrders() {
       if (!sessionUser) return;
-      const myOrders = sessionUser.role === "owner"
+      const mine = sessionUser.role === "owner"
         ? catalogData.orders.filter((o) => o.ownerId === sessionUser.id)
         : catalogData.orders.filter((o) => o.customerId === sessionUser.id);
-
-      const active = myOrders.filter((o) => !o.completed);
-      const completed = myOrders.filter((o) => o.completed);
+      const active = mine.filter((o) => !o.completed);
+      const completed = mine.filter((o) => o.completed);
       const isOwner = sessionUser.role === "owner";
 
-      document.getElementById("activeOrdersList").innerHTML = active.map((o) => renderOrderCard(o, isOwner)).join("") || `<p class="muted">No active orders for ${sessionUser.id}.</p>`;
-      document.getElementById("shopOrdersList").innerHTML = active.map((o) => renderOrderCard(o, true)).join("") || `<p class="muted">No incoming orders for ${sessionUser.id}.</p>`;
-      document.getElementById("historyOrdersList").innerHTML = completed.map((o) => renderOrderCard(o, isOwner)).join("") || `<p class="muted">No completed deliveries yet.</p>`;
+      document.getElementById("activeOrdersList").innerHTML = active.map((o) => renderOrderCard(o, isOwner)).join("") || `<p class="meta-line">No active orders.</p>`;
+      document.getElementById("shopOrdersList").innerHTML = active.map((o) => renderOrderCard(o, true)).join("") || `<p class="meta-line">No incoming orders.</p>`;
+      document.getElementById("historyOrdersList").innerHTML = completed.map((o) => renderOrderCard(o, isOwner)).join("") || `<p class="meta-line">No completed deliveries yet.</p>`;
     }
 
     function openModal(html) {
       document.getElementById("modalBox").innerHTML = html;
-      document.getElementById("modalBackdrop").classList.add("open");
+      document.getElementById("modalBg").classList.add("open");
     }
 
     function closeModal() {
-      clearInterval(qrTimerInterval);
-      document.getElementById("modalBackdrop").classList.remove("open");
+      clearInterval(qrTimer);
+      document.getElementById("modalBg").classList.remove("open");
     }
 
     function renderAll() {
@@ -795,8 +1199,9 @@
       renderOrders();
     }
 
+    applyTheme();
     initFirebase();
-    syncShellState();
+    syncShell();
   </script>
 </body>
 </html>
