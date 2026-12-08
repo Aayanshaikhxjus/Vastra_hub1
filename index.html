@@ -1031,6 +1031,25 @@
       text-align: right;
       word-break: break-word;
     }
+
+    .forgot-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: -2px;
+    }
+
+    .link-btn {
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: underline;
+      padding: 2px 0;
+    }
   </style>
 </head>
 <body>
@@ -1071,13 +1090,17 @@
         </select>
         <input id="loginId" placeholder="User ID / @handle (e.g. @aayan123)" required />
         <div class="pw-wrap">
-          <input id="loginPass" type="password" placeholder="Password / PIN" required />
+          <input id="loginPass" type="password" placeholder="Password (min 6 chars)" required />
           <button type="button" class="pw-eye" onclick="togglePass('loginPass')" aria-label="Show password">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
               <circle cx="12" cy="12" r="3"/>
             </svg>
           </button>
+        </div>
+        <div class="forgot-row">
+          <span class="meta-line" id="loginWrongHint" style="color:var(--danger-text);font-weight:700;display:none;">Wrong password? Reset via Email →</span>
+          <button type="button" class="link-btn" style="margin-left:auto;" onclick="openForgotPasswordModal()">Forgot Password?</button>
         </div>
         <button type="submit" class="btn btn-primary" id="loginSubmitBtn">Login</button>
       </form>
@@ -1091,6 +1114,7 @@
         <input id="regName" placeholder="Full Name" required />
         <input id="regStoreName" placeholder="Store / Shop Name" style="display:none;" />
         <input id="regId" placeholder="Create Unique ID / @handle (e.g. @myid)" required />
+        <input id="regEmail" type="email" placeholder="Email Address (for Password Reset)" required />
         <input id="regPhone" placeholder="Contact Phone Number" required />
         <input id="regAddress" placeholder="Delivery Address" required />
 
@@ -1133,7 +1157,7 @@
         </div>
 
         <div class="pw-wrap">
-          <input id="regPass" type="password" placeholder="Create Password / PIN (min 4 chars)" minlength="4" required />
+          <input id="regPass" type="password" placeholder="Create Password (min 6 chars)" minlength="6" required />
           <button type="button" class="pw-eye" onclick="togglePass('regPass')" aria-label="Show password">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
@@ -1279,6 +1303,7 @@
                 <span class="role-pill">Verified Shop Owner</span>
               </div>
               <div class="meta-line" id="ownerDispMeta">@handle · Location</div>
+              <div class="meta-line" id="ownerDispEmail">Email: Not set</div>
               <div class="meta-line" id="ownerDispTiming">Timings: 10:00 AM – 09:00 PM</div>
               <div class="meta-line" id="ownerDispPay">UPI: Not set · Pay No: N/A</div>
               <div class="ig-stats">
@@ -1314,6 +1339,7 @@
             <div class="ig-left">
               <strong style="font-size:1.05rem;" id="custDispName">Customer</strong>
               <div class="meta-line" id="custDispMeta">@handle · Address</div>
+              <div class="meta-line" id="custDispEmail">Email: Not set</div>
               <div class="ig-stats">
                 <div class="ig-stat-box"><strong id="custStatSaved">0</strong><span>Saved</span></div>
                 <div class="ig-stat-box"><strong id="custStatFollowing">0</strong><span>Following</span></div>
@@ -1350,8 +1376,9 @@
     <div class="modal-box" id="modalBox"></div>
   </div>
 
-  <!-- Firebase Compat SDKs -->
+  <!-- Firebase Compat SDKs (App + Auth + Firestore + Analytics) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics-compat.js"></script>
   <script>
@@ -1381,6 +1408,7 @@
     };
 
     let db = null;
+    let auth = null;
     let analytics = null;
     let draftPhotos = [];
     let draftReviewPhotos = [];
@@ -1743,6 +1771,9 @@
         if (!firebase.apps.length) {
           firebase.initializeApp(firebaseConfig);
         }
+        if (firebase.auth) {
+          auth = firebase.auth();
+        }
         db = firebase.firestore();
         try {
           if (firebase.analytics) analytics = firebase.analytics();
@@ -1944,6 +1975,134 @@
       `);
     }
 
+    // Forgot Password Modal: fetches registered email from @handle (or direct email) and sends Firebase reset email
+    async function openForgotPasswordModal() {
+      const role = document.getElementById("loginRole") ? document.getElementById("loginRole").value : "customer";
+      const rawId = document.getElementById("loginId") ? document.getElementById("loginId").value.trim() : "";
+      let prefillEmail = "";
+      let matchedAcc = null;
+
+      if (rawId) {
+        if (rawId.includes("@") && rawId.includes(".")) {
+          prefillEmail = rawId.toLowerCase();
+        } else {
+          const handle = normalizeHandle(rawId);
+          const docKey = makeAccountKey(role, handle);
+          matchedAcc = accountsMap[docKey] || getAccountByRoleAndHandle(role, handle);
+          if (!matchedAcc && db) {
+            try {
+              const snap = await db.collection("vh_accounts_v12").doc(docKey).get();
+              if (snap.exists) {
+                matchedAcc = snap.data();
+                accountsMap[docKey] = matchedAcc;
+                saveJson(ACCOUNTS_KEY, accountsMap);
+              }
+            } catch {}
+          }
+          if (matchedAcc && matchedAcc.email) {
+            prefillEmail = matchedAcc.email;
+          }
+        }
+      }
+
+      openModal(`
+        <div class="title-text">Reset Password via Email</div>
+        <p class="meta-line">Enter your registered User ID (@handle) or Email Address. Firebase will send an automatic password reset link to your email.</p>
+        <label class="field-lbl">Account Type</label>
+        <select id="fpRole">
+          <option value="customer" ${role === "customer" ? "selected" : ""}>Customer</option>
+          <option value="owner" ${role === "owner" ? "selected" : ""}>Shop Owner</option>
+        </select>
+        <label class="field-lbl">Registered User ID (@handle) or Email</label>
+        <input id="fpUserOrEmail" value="${prefillEmail || rawId}" placeholder="e.g. @aayan123 or you@gmail.com" />
+        ${matchedAcc && prefillEmail ? `<div class="banner-info banner-box">Linked Email Found: <strong>${prefillEmail}</strong></div>` : ""}
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="fpSendBtn" onclick="submitForgotPasswordReset()">Send Reset Link</button>
+          <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+        </div>
+      `);
+    }
+
+    async function submitForgotPasswordReset() {
+      const fpRole = document.getElementById("fpRole").value;
+      const inputVal = (document.getElementById("fpUserOrEmail").value || "").trim();
+      if (!inputVal) {
+        alert("Please enter your User ID (@handle) or registered Email.");
+        return;
+      }
+
+      const btn = document.getElementById("fpSendBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Sending Link...";
+      }
+
+      try {
+        let targetEmail = "";
+        let linkedAcc = null;
+
+        if (inputVal.includes("@") && inputVal.includes(".")) {
+          targetEmail = inputVal.toLowerCase();
+          linkedAcc = Object.values(accountsMap).find(
+            (a) => a.role === fpRole && (a.email || "").toLowerCase() === targetEmail
+          ) || Object.values(accountsMap).find((a) => (a.email || "").toLowerCase() === targetEmail) || null;
+        } else {
+          const handle = normalizeHandle(inputVal);
+          const docKey = makeAccountKey(fpRole, handle);
+          linkedAcc = accountsMap[docKey] || getAccountByRoleAndHandle(fpRole, handle);
+          if (!linkedAcc && db) {
+            try {
+              const snap = await db.collection("vh_accounts_v12").doc(docKey).get();
+              if (snap.exists) {
+                linkedAcc = snap.data();
+                accountsMap[docKey] = linkedAcc;
+                saveJson(ACCOUNTS_KEY, accountsMap);
+              }
+            } catch {}
+          }
+          if (!linkedAcc) {
+            alert(`No ${fpRole === "owner" ? "Shop Owner" : "Customer"} account found for ${handle}.`);
+            return;
+          }
+          if (!linkedAcc.email || !linkedAcc.email.includes("@")) {
+            alert("This older account does not have an email saved yet. Enter your email directly above or update your email in Profile.");
+            return;
+          }
+          targetEmail = linkedAcc.email.trim().toLowerCase();
+        }
+
+        if (!auth) {
+          alert("Firebase Auth is not initialized.");
+          return;
+        }
+
+        // Ensure Firebase Auth user exists if account was created before Email Auth was enabled
+        if (linkedAcc && !linkedAcc.firebaseUid && linkedAcc.password && linkedAcc.password.length >= 6) {
+          try {
+            const cred = await auth.createUserWithEmailAndPassword(targetEmail, linkedAcc.password);
+            linkedAcc.firebaseUid = cred.user.uid;
+            await persistAccount(linkedAcc);
+            await auth.signOut();
+          } catch {}
+        }
+
+        await auth.sendPasswordResetEmail(targetEmail);
+        closeModal();
+        showToast(`Password reset link sent to ${targetEmail}!`);
+        alert(`Password reset link sent to:
+${targetEmail}
+
+Open the link in your email (check Spam folder too), set your new password, and then login with your User ID and new password.`);
+      } catch (err) {
+        alert(err && err.message ? err.message : "Could not send password reset email.");
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Send Reset Link";
+        }
+      }
+    }
+
     async function handleRegister(e) {
       e.preventDefault();
       const btn = document.getElementById("regSubmitBtn");
@@ -1955,6 +2114,7 @@
         const name = document.getElementById("regName").value.trim();
         const storeName = document.getElementById("regStoreName").value.trim();
         const handle = normalizeHandle(document.getElementById("regId").value);
+        const email = document.getElementById("regEmail").value.trim().toLowerCase();
         const phone = document.getElementById("regPhone").value.trim();
         const address = document.getElementById("regAddress").value.trim();
         const openTime = role === "owner" ? read12HourTo24("regOpenHour", "regOpenMin", "regOpenAmPm") : "";
@@ -1965,6 +2125,14 @@
 
         if (!handle || handle.length < 2) {
           alert("Please enter a valid username.");
+          return;
+        }
+        if (!email || !email.includes("@")) {
+          alert("Please enter a valid Email Address for password reset.");
+          return;
+        }
+        if (password.length < 6) {
+          alert("Password must be at least 6 characters.");
           return;
         }
         if (role === "owner" && !upiId.includes("@")) {
@@ -1989,12 +2157,28 @@
           } catch {}
         }
 
+        let firebaseUid = "";
+        if (auth) {
+          try {
+            const cred = await auth.createUserWithEmailAndPassword(email, password);
+            firebaseUid = cred.user ? cred.user.uid : "";
+          } catch (authErr) {
+            if (authErr && authErr.code === "auth/email-already-in-use") {
+              alert("This Email Address is already registered with another account. Use a different email or login.");
+              return;
+            }
+            console.warn("Firebase Auth registration note:", authErr);
+          }
+        }
+
         const avatarFile = role === "owner" ? document.getElementById("regAvatar").files[0] : null;
         const avatarData = avatarFile ? await fileToCleanDataUrl(avatarFile, 320, 0.72) : "";
 
         const acc = {
           docKey,
+          firebaseUid,
           id: handle,
+          email,
           role,
           name,
           storeName: role === "owner" ? (storeName || name + " Store") : "",
@@ -2024,7 +2208,7 @@
         populate12HourSelects("regCloseHour", "regCloseMin", "regCloseAmPm", "21:00");
         toggleOwnerRegFields();
         syncShell();
-        showToast("Account created!");
+        showToast("Account created with Email recovery!");
 
         await persistAccount(acc);
       } finally {
@@ -2036,6 +2220,8 @@
     async function handleLogin(e) {
       e.preventDefault();
       const btn = document.getElementById("loginSubmitBtn");
+      const wrongHint = document.getElementById("loginWrongHint");
+      if (wrongHint) wrongHint.style.display = "none";
       btn.disabled = true;
       btn.textContent = "Signing In...";
 
@@ -2061,8 +2247,41 @@
           alert(`${role === "owner" ? "Shop Owner" : "Customer"} account not found. Please register first.`);
           return;
         }
-        if (acc.password !== password) {
-          alert("Incorrect password / PIN.");
+
+        let authenticated = false;
+
+        // First verify via Firebase Email/Password Auth if email exists (supports passwords changed via reset link!)
+        if (auth && acc.email && acc.email.includes("@")) {
+          try {
+            const cred = await auth.signInWithEmailAndPassword(acc.email, password);
+            authenticated = true;
+            if (cred.user && !acc.firebaseUid) {
+              acc.firebaseUid = cred.user.uid;
+            }
+            if (acc.password !== password) {
+              acc.password = password;
+              await persistAccount(acc);
+            }
+          } catch (authErr) {
+            if (authErr && authErr.code === "auth/user-not-found" && acc.password === password) {
+              // Migrate older account into Firebase Auth seamlessly
+              try {
+                const newCred = await auth.createUserWithEmailAndPassword(acc.email, password);
+                acc.firebaseUid = newCred.user ? newCred.user.uid : "";
+                await persistAccount(acc);
+                authenticated = true;
+              } catch {}
+            } else {
+              authenticated = false;
+            }
+          }
+        } else if (acc.password === password) {
+          authenticated = true;
+        }
+
+        if (!authenticated) {
+          if (wrongHint) wrongHint.style.display = "inline";
+          alert("Incorrect password! Tap 'Forgot Password?' below to send a reset link to your registered email.");
           return;
         }
 
@@ -2078,7 +2297,10 @@
       }
     }
 
-    function logoutAccount() {
+    async function logoutAccount() {
+      if (auth) {
+        try { await auth.signOut(); } catch {}
+      }
       sessionUser = null;
       localStorage.removeItem(SESSION_KEY);
       closeModal();
@@ -2113,6 +2335,9 @@
           await db.collection("vh_accounts_v12").doc(targetDocKey).delete();
           await db.collection("vh_state_v12").doc("main").set(appState);
         } catch {}
+      }
+      if (auth && auth.currentUser) {
+        try { await auth.currentUser.delete(); } catch {}
       }
 
       sessionUser = null;
@@ -2192,6 +2417,8 @@
           <input id="editOwnerName" value="${sessionUser.name || ""}" placeholder="Owner Name" />
           <label class="field-lbl">Unique Username (@handle)</label>
           <input id="editHandle" value="${sessionUser.id || ""}" placeholder="@handle" />
+          <label class="field-lbl">Email Address (for Password Reset)</label>
+          <input id="editEmail" type="email" value="${sessionUser.email || ""}" placeholder="you@gmail.com" />
           <label class="field-lbl">Contact Number</label>
           <input id="editPhone" value="${sessionUser.phone || ""}" placeholder="Contact Phone Number" />
           <label class="field-lbl">Store Address</label>
@@ -2233,6 +2460,8 @@
           <input id="editCustName" value="${sessionUser.name || ""}" placeholder="Full Name" />
           <label class="field-lbl">Unique Username (@handle)</label>
           <input id="editHandle" value="${sessionUser.id || ""}" placeholder="@handle" />
+          <label class="field-lbl">Email Address (for Password Reset)</label>
+          <input id="editEmail" type="email" value="${sessionUser.email || ""}" placeholder="you@gmail.com" />
           <label class="field-lbl">Phone Number</label>
           <input id="editPhone" value="${sessionUser.phone || ""}" placeholder="Phone Number" />
           <label class="field-lbl">Delivery Address</label>
@@ -2261,9 +2490,14 @@
         const oldHandle = sessionUser.id;
         const oldDocKey = sessionUser.docKey;
         const newHandle = normalizeHandle(document.getElementById("editHandle").value);
+        const newEmail = (document.getElementById("editEmail").value || "").trim().toLowerCase();
 
         if (!newHandle || newHandle.length < 2) {
           alert("Please enter a valid username.");
+          return;
+        }
+        if (!newEmail || !newEmail.includes("@")) {
+          alert("Please enter a valid Email Address.");
           return;
         }
 
@@ -2283,6 +2517,8 @@
         } else if (avatarPrev && avatarPrev.src && avatarPrev.src.startsWith("data:image/")) {
           sessionUser.avatar = avatarPrev.src;
         }
+
+        sessionUser.email = newEmail;
 
         if (role === "owner") {
           const upiVal = document.getElementById("editUpiId").value.trim();
@@ -2391,6 +2627,7 @@
         const isOpen = isShopCurrentlyOpen(sessionUser);
         document.getElementById("ownerDispStore").textContent = sessionUser.storeName || sessionUser.name;
         document.getElementById("ownerDispMeta").textContent = `${sessionUser.id} · ${sessionUser.address || "Location"}`;
+        document.getElementById("ownerDispEmail").textContent = `Email: ${sessionUser.email || "Not set (Add in Edit Profile)"}`;
         document.getElementById("ownerDispTiming").textContent = `Shop Timings: ${formatTime12(sessionUser.openTime || "10:00")} – ${formatTime12(sessionUser.closeTime || "21:00")}`;
         document.getElementById("ownerDispPay").textContent = `UPI: ${sessionUser.upiId || "Not set"} · Payment No: ${sessionUser.payPhone || sessionUser.phone || "N/A"}`;
         document.getElementById("statOutfits").textContent = st.outfitCount;
@@ -2409,6 +2646,7 @@
 
         document.getElementById("custDispName").textContent = sessionUser.name;
         document.getElementById("custDispMeta").textContent = `${sessionUser.id} · ${sessionUser.address || ""}`;
+        document.getElementById("custDispEmail").textContent = `Email: ${sessionUser.email || "Not set (Add in Edit Profile)"}`;
         document.getElementById("custStatSaved").textContent = savedCnt;
         document.getElementById("custStatFollowing").textContent = followCnt;
         document.getElementById("custStatOrders").textContent = ordCnt;
