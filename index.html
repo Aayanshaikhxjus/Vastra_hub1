@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VastraHub — Version 2.1 Updated</title>
+  <title>VastraHub — Version 2.2 Updated</title>
   <style>
     :root {
       --bg: #f1f3f6;
@@ -1247,12 +1247,12 @@
   </style>
 </head>
 <body>
-  <div class="app-version-bar" id="appVersionBar">Version 2.1 Updated</div>
+  <div class="app-version-bar" id="appVersionBar">Version 2.2 Updated</div>
   <!-- Splash Screen -->
   <div id="splashScreen">
     <div class="splash-logo">V</div>
     <div style="font-size:1.25rem;font-weight:800;">VastraHub</div>
-    <div class="splash-version-pill">Version 2.1 Updated</div>
+    <div class="splash-version-pill">Version 2.2 Updated</div>
     <div class="meta-line">Boutique &amp; Local Store Marketplace</div>
     <div style="font-size:0.72rem;font-weight:700;letter-spacing:0.06em;color:var(--muted);text-transform:uppercase;">Developed by Aayan Shaikh</div>
     <div class="splash-bar"><span></span></div>
@@ -1300,6 +1300,7 @@
           <button type="button" class="link-btn" style="margin-left:auto;" onclick="openForgotPasswordModal()">Forgot Password?</button>
         </div>
         <button type="submit" class="btn btn-primary" id="loginSubmitBtn">Login</button>
+        <button type="button" class="btn" id="googleAuthBtn" onclick="signInWithGoogleAuth('login')">Continue with Google</button>
       </form>
 
       <!-- Register Form (Step-by-Step Wizard: 2 fields per step, Role first) -->
@@ -1414,6 +1415,9 @@
           <button type="button" class="btn" id="regBackBtn" style="display:none;" onclick="prevRegStep()">← Back</button>
           <button type="button" class="btn btn-primary" id="regNextBtn" onclick="nextRegStep()">Next →</button>
           <button type="submit" class="btn btn-primary" id="regSubmitBtn" style="display:none;">Create Account</button>
+        </div>
+        <button type="button" class="btn" id="googleRegBtn" onclick="signInWithGoogleAuth('register')">Register / Continue with Google</button>
+        <div style="display:none;">
         </div>
       </form>
     </div>
@@ -1576,6 +1580,12 @@
             </div>
             <img id="ownerAvatarImg" class="ig-avatar-right" alt="Store Logo" />
           </div>
+          <div class="panel" style="margin-bottom:12px;padding:10px;">
+            <div class="btn-row" style="padding-top:0;">
+              <button type="button" class="btn" onclick="logoutAccount()">Logout</button>
+              <button type="button" class="btn btn-danger" onclick="deleteAccountPermanently()">Delete Account</button>
+            </div>
+          </div>
 
           <h3 class="sub-heading">Order History — Search &amp; Receipts</h3>
           <div class="search-bar">
@@ -1583,12 +1593,7 @@
           </div>
           <div id="ownerHistoryList"></div>
 
-          <div class="panel" style="margin-top:14px;">
-            <div class="btn-row">
-              <button type="button" class="btn" onclick="logoutAccount()">Logout</button>
-              <button type="button" class="btn btn-danger" onclick="deleteAccountPermanently()">Delete Account</button>
-            </div>
-          </div>
+
         </div>
 
         <!-- Customer Profile View -->
@@ -1609,6 +1614,12 @@
             </div>
             <img id="custAvatarImg" class="ig-avatar-right" alt="Profile Photo" />
           </div>
+          <div class="panel" style="margin-bottom:12px;padding:10px;">
+            <div class="btn-row" style="padding-top:0;">
+              <button type="button" class="btn" onclick="logoutAccount()">Logout</button>
+              <button type="button" class="btn btn-danger" onclick="deleteAccountPermanently()">Delete Account</button>
+            </div>
+          </div>
 
           <h3 class="sub-heading">Order History — Search &amp; Receipts</h3>
           <div class="search-bar">
@@ -1616,12 +1627,7 @@
           </div>
           <div id="customerHistoryList"></div>
 
-          <div class="panel" style="margin-top:14px;">
-            <div class="btn-row">
-              <button type="button" class="btn" onclick="logoutAccount()">Logout</button>
-              <button type="button" class="btn btn-danger" onclick="deleteAccountPermanently()">Delete Account</button>
-            </div>
-          </div>
+
         </div>
       </section>
     </main>
@@ -1651,7 +1657,7 @@
     };
 
     const ORDER_STEPS = ["Placed", "Confirmed", "Packed", "Out for Delivery", "Delivered"];
-    const APP_VERSION = "v2.1";
+    const APP_VERSION = "v2.2";
     const SESSION_KEY = "vh_session_v12";
     const ACCOUNTS_KEY = "vh_accounts_v12";
     const STATE_KEY = "vh_state_v12";
@@ -2429,7 +2435,7 @@
           <div class="meta-line" id="fpStatusMsg">Check Inbox, Spam, and All Mail.</div>
         </div>
 
-        <div id="fpOption3Box" class="fallback-box" style="display:none;">
+        <div id="fpOption3Box" class="fallback-box" style="display:grid;">
           <div style="font-size:0.86rem;font-weight:800;">Option 3: Security Question Recovery</div>
           <div class="meta-line">Select 1 question from the 5 options and enter the answer you set during registration.</div>
           <label class="field-lbl">Select Question (1 of 5)</label>
@@ -2618,7 +2624,67 @@
       }
     }
 
-        async function handleRegister(e) {
+    
+    async function signInWithGoogleAuth(mode = "login") {
+      if (!auth || !firebase.auth.GoogleAuthProvider) {
+        alert("Google Sign-In is not available.");
+        return;
+      }
+      const role = mode === "register"
+        ? (document.getElementById("regRole")?.value || "customer")
+        : (document.getElementById("loginRole")?.value || "customer");
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        const res = await auth.signInWithPopup(provider);
+        const gUser = res && res.user;
+        if (!gUser || !gUser.email) {
+          alert("Google account email could not be read.");
+          return;
+        }
+        const email = gUser.email.trim().toLowerCase();
+        let acc = Object.values(accountsMap).find(
+          (a) => a.role === role && (a.email || "").toLowerCase() === email
+        );
+        if (!acc) {
+          const baseHandle = normalizeHandle((email.split("@")[0] || "user").replace(/[^a-z0-9_]/g, "") + "_" + role.slice(0, 1));
+          const docKey = makeAccountKey(role, baseHandle);
+          acc = {
+            docKey,
+            firebaseUid: gUser.uid,
+            id: baseHandle,
+            email,
+            role,
+            name: gUser.displayName || email.split("@")[0],
+            storeName: role === "owner" ? ((gUser.displayName || "Store") + " Store") : "",
+            phone: gUser.phoneNumber || "",
+            address: "",
+            openTime: "10:00",
+            closeTime: "21:00",
+            manualOverride: "",
+            avatar: gUser.photoURL || "",
+            upiId: "",
+            payPhone: "",
+            followers: [],
+            following: [],
+            savedOutfits: [],
+            secQuestion: "",
+            secAnswerHash: "",
+            password: "",
+            authProvider: "google",
+            createdAt: Date.now()
+          };
+          await persistAccount(acc);
+        }
+        sessionUser = { ...acc };
+        saveJson(SESSION_KEY, sessionUser);
+        syncShell();
+        showToast(`Signed in with Google as ${sessionUser.name}`);
+      } catch (err) {
+        alert(err && err.message ? err.message : "Google Sign-In failed.");
+      }
+    }
+
+    async function handleRegister(e) {
       e.preventDefault();
       const btn = document.getElementById("regSubmitBtn");
       btn.disabled = true;
@@ -2996,9 +3062,15 @@
           <label class="field-lbl">Store Logo</label>
           <img id="editAvatarPrev" class="mini-preview-img" src="${sessionUser.avatar || ""}" style="display:${sessionUser.avatar ? "block" : "none"};" alt="Logo" />
           <input id="editAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/*" onchange="previewModalFile(event, 'editAvatarPrev')" />
+          <label class="field-lbl">Change Password (Optional — leave blank to keep current)</label>
+          <input id="editNewPassword" type="password" minlength="6" placeholder="New Password (min 6 chars)" />
           <div class="btn-row">
             <button type="button" class="btn btn-primary" id="saveEditProfBtn" onclick="saveEditedProfile()">Save Changes</button>
             <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+          </div>
+          <div class="btn-row" style="margin-top:6px;border-top:1px solid var(--border);padding-top:10px;">
+            <button type="button" class="btn" onclick="closeModal();logoutAccount();">Logout</button>
+            <button type="button" class="btn btn-danger" onclick="closeModal();deleteAccountPermanently();">Delete Account</button>
           </div>
         `);
         populate12HourSelects("editOpenHour", "editOpenMin", "editOpenAmPm", sessionUser.openTime || "10:00");
@@ -3019,9 +3091,15 @@
           <label class="field-lbl">Profile Photo (Optional)</label>
           <img id="editAvatarPrev" class="mini-preview-img" src="${sessionUser.avatar || ""}" style="display:${sessionUser.avatar ? "block" : "none"};" alt="Profile" />
           <input id="editAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/*" onchange="previewModalFile(event, 'editAvatarPrev')" />
+          <label class="field-lbl">Change Password (Optional — leave blank to keep current)</label>
+          <input id="editNewPassword" type="password" minlength="6" placeholder="New Password (min 6 chars)" />
           <div class="btn-row">
             <button type="button" class="btn btn-primary" id="saveEditProfBtn" onclick="saveEditedProfile()">Save Changes</button>
             <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+          </div>
+          <div class="btn-row" style="margin-top:6px;border-top:1px solid var(--border);padding-top:10px;">
+            <button type="button" class="btn" onclick="closeModal();logoutAccount();">Logout</button>
+            <button type="button" class="btn btn-danger" onclick="closeModal();deleteAccountPermanently();">Delete Account</button>
           </div>
         `);
       }
@@ -3130,6 +3208,17 @@
           }
         }
 
+        const newPass = (document.getElementById("editNewPassword")?.value || "").trim();
+        if (newPass) {
+          if (newPass.length < 6) {
+            alert("New password must be at least 6 characters.");
+            return;
+          }
+          sessionUser.password = newPass;
+          if (auth && auth.currentUser) {
+            try { await auth.currentUser.updatePassword(newPass); } catch {}
+          }
+        }
         saveJson(SESSION_KEY, sessionUser);
         await persistAccount(sessionUser);
         closeModal();
