@@ -1076,6 +1076,60 @@
       cursor: not-allowed;
     }
 
+
+    .reg-progress-wrap {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .reg-progress-track {
+      width: 100%;
+      height: 6px;
+      background: var(--surface-3);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .reg-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #4f46e5);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .reg-step-pane {
+      display: none;
+      gap: 10px;
+    }
+    .reg-step-pane.active {
+      display: grid;
+    }
+    .role-pick-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .role-pick-card {
+      border: 2px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 14px 10px;
+      text-align: center;
+      cursor: pointer;
+      display: grid;
+      gap: 4px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .role-pick-card.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .settings-item-btn {
+      width: 100%;
+      text-align: left;
+      justify-content: flex-start !important;
+      padding: 11px 12px !important;
+      font-size: 0.85rem !important;
+    }
+
   </style>
 </head>
 <body>
@@ -1132,20 +1186,83 @@
         <button type="submit" class="btn btn-primary" id="loginSubmitBtn">Login</button>
       </form>
 
-      <!-- Register Form -->
+      <!-- Register Form (Step-by-Step Wizard: 2 fields per step, Role first) -->
       <form id="registerForm" onsubmit="handleRegister(event)" style="display:none;gap:10px;">
-        <select id="regRole" onchange="toggleOwnerRegFields()">
+        <div class="reg-progress-wrap">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="meta-line" id="regStepLabel" style="font-weight:700;">Step 1 of 4</span>
+            <span class="meta-line" id="regRoleBadgeText">Choose Account Type</span>
+          </div>
+          <div class="reg-progress-track">
+            <div class="reg-progress-fill" id="regProgressFill" style="width:25%;"></div>
+          </div>
+        </div>
+
+        <!-- Hidden real role select synced with cards -->
+        <select id="regRole" style="display:none;" onchange="toggleOwnerRegFields()">
           <option value="customer" selected>Customer</option>
           <option value="owner">Shop Owner</option>
         </select>
-        <input id="regName" placeholder="Full Name" required />
-        <input id="regStoreName" placeholder="Store / Shop Name" style="display:none;" />
-        <input id="regId" placeholder="Create Unique ID / @handle (e.g. @myid)" required />
-        <input id="regEmail" type="email" placeholder="Email Address (for Password Reset)" required />
-        <input id="regPhone" placeholder="Contact Phone Number" required />
-        <input id="regAddress" placeholder="Delivery Address" required />
 
-        <div id="ownerRegExtra" style="display:none;gap:10px;">
+        <!-- Step 1: Ask Customer or Shop Owner first -->
+        <div class="reg-step-pane active" data-step="1">
+          <div style="font-size:0.9rem;font-weight:800;">Who are you?</div>
+          <div class="role-pick-grid">
+            <div class="role-pick-card selected" id="pickRoleCustomer" onclick="selectRegRoleCard('customer')">
+              <strong style="font-size:0.95rem;">Customer</strong>
+              <span class="meta-line">Browse &amp; order outfits</span>
+            </div>
+            <div class="role-pick-card" id="pickRoleOwner" onclick="selectRegRoleCard('owner')">
+              <strong style="font-size:0.95rem;">Shop Owner</strong>
+              <span class="meta-line">Sell &amp; manage store</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Name + Unique Handle (and Store Name if Owner) -->
+        <div class="reg-step-pane" data-step="2">
+          <input id="regName" placeholder="Full Name" />
+          <input id="regStoreName" placeholder="Store / Shop Name (Optional - can edit later)" style="display:none;" />
+          <input id="regId" placeholder="Create Unique ID / @handle (e.g. @myid)" />
+        </div>
+
+        <!-- Step 3: Email + Phone -->
+        <div class="reg-step-pane" data-step="3">
+          <input id="regEmail" type="email" placeholder="Email Address (for Password Reset)" />
+          <input id="regPhone" placeholder="Contact Phone Number" />
+        </div>
+
+        <!-- Step 4: Address + Password -->
+        <div class="reg-step-pane" data-step="4">
+          <input id="regAddress" placeholder="Delivery Address" />
+          <div class="pw-wrap">
+            <input id="regPass" type="password" placeholder="Create Password (min 6 chars)" minlength="6" />
+            <button type="button" class="pw-eye" onclick="togglePass('regPass')" aria-label="Show password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 5: Security Question (English 5 options) -->
+        <div class="reg-step-pane" data-step="5">
+          <label class="field-lbl">Security Question (Option 3 Password Reset Fallback)</label>
+          <select id="regSecQuestion">
+            <option value="">Select 1 security question...</option>
+            <option value="What was the name of your first school?">What was the name of your first school?</option>
+            <option value="What is your favourite city or area?">What is your favourite city or area?</option>
+            <option value="What was your childhood nickname?">What was your childhood nickname?</option>
+            <option value="What was the name of your first shop or job?">What was the name of your first shop or job?</option>
+            <option value="Who is your favourite singer or actor?">Who is your favourite singer or actor?</option>
+          </select>
+          <input id="regSecAnswer" placeholder="Your answer (used if email link does not arrive)" />
+        </div>
+
+        <!-- Step 6 (Owner Optional): Shop Timings / UPI / Logo (can also add later in Settings) -->
+        <div class="reg-step-pane" data-step="6" id="ownerRegExtra">
+          <div class="meta-line">Owner Store Details (Optional — you can skip and add anytime in Settings → Edit Account).</div>
           <div>
             <label class="field-lbl">Shop Open Time (12-Hour)</label>
             <div class="time-12-row" style="margin-top:4px;">
@@ -1168,44 +1285,20 @@
               </select>
             </div>
           </div>
+          <input id="regUpiId" placeholder="Payment UPI ID (e.g. yourname@okicici)" />
+          <input id="regPayPhone" placeholder="Payment Phone Number (GPay / PhonePe / Paytm)" />
           <div>
             <label class="field-lbl">Store Logo (Optional)</label>
             <input id="regAvatar" type="file" accept="image/jpeg,image/png,image/webp,image/*" onchange="previewRegFile(event, 'regAvatarPrev')" />
             <img id="regAvatarPrev" class="mini-preview-img" style="margin-top:6px;" alt="Logo Preview" />
           </div>
-          <div>
-            <label class="field-lbl">Payment UPI ID (Auto-generates QR Code)</label>
-            <input id="regUpiId" placeholder="e.g. yourname@okicici or 9876543210@ybl" />
-          </div>
-          <div>
-            <label class="field-lbl">Payment Receiving Phone Number (GPay / PhonePe / Paytm)</label>
-            <input id="regPayPhone" placeholder="e.g. 9876543210" />
-          </div>
         </div>
 
-        <div class="panel" style="padding:10px;margin-bottom:0;gap:7px;">
-          <label class="field-lbl">Security Question (Option 3 Password Reset Fallback)</label>
-          <select id="regSecQuestion" required>
-            <option value="">Select 1 security question...</option>
-            <option value="What was the name of your first school?">What was the name of your first school?</option>
-            <option value="What is your favourite city or area?">What is your favourite city or area?</option>
-            <option value="What was your childhood nickname?">What was your childhood nickname?</option>
-            <option value="What was the name of your first shop or job?">What was the name of your first shop or job?</option>
-            <option value="Who is your favourite singer or actor?">Who is your favourite singer or actor?</option>
-          </select>
-          <input id="regSecAnswer" placeholder="Your answer (used if email link does not arrive)" required />
+        <div class="btn-row">
+          <button type="button" class="btn" id="regBackBtn" style="display:none;" onclick="prevRegStep()">← Back</button>
+          <button type="button" class="btn btn-primary" id="regNextBtn" onclick="nextRegStep()">Next →</button>
+          <button type="submit" class="btn btn-primary" id="regSubmitBtn" style="display:none;">Create Account</button>
         </div>
-
-        <div class="pw-wrap">
-          <input id="regPass" type="password" placeholder="Create Password (min 6 chars)" minlength="6" required />
-          <button type="button" class="pw-eye" onclick="togglePass('regPass')" aria-label="Show password">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-              <circle cx="12" cy="12" r="3"/>
-            </svg>
-          </button>
-        </div>
-        <button type="submit" class="btn btn-primary" id="regSubmitBtn">Create Account</button>
       </form>
     </div>
   </div>
@@ -1222,7 +1315,7 @@
         <button type="button" class="icon-btn" id="alertsHeaderBtn" onclick="openNotificationsModal()">
           Alerts <span class="notif-dot" id="notifCount" style="display:none;">0</span>
         </button>
-        <button type="button" class="icon-btn" onclick="toggleTheme()">Theme</button>
+        <button type="button" class="icon-btn" id="settingsHeaderBtn" onclick="openSettingsModal()" aria-label="Settings" title="Settings">⚙</button>
       </div>
     </header>
 
@@ -1710,6 +1803,106 @@
       return outfit && outfit.inStock !== false;
     }
 
+
+    let currentRegStep = 1;
+
+    function getTotalRegSteps() {
+      const role = document.getElementById("regRole") ? document.getElementById("regRole").value : "customer";
+      return role === "owner" ? 6 : 5;
+    }
+
+    function selectRegRoleCard(role) {
+      const sel = document.getElementById("regRole");
+      if (sel) sel.value = role;
+      const cCard = document.getElementById("pickRoleCustomer");
+      const oCard = document.getElementById("pickRoleOwner");
+      if (cCard) cCard.classList.toggle("selected", role === "customer");
+      if (oCard) oCard.classList.toggle("selected", role === "owner");
+      toggleOwnerRegFields();
+      updateRegWizardUI();
+    }
+
+    function updateRegWizardUI() {
+      const total = getTotalRegSteps();
+      if (currentRegStep > total) currentRegStep = total;
+      if (currentRegStep < 1) currentRegStep = 1;
+
+      document.querySelectorAll("#registerForm .reg-step-pane").forEach((pane) => {
+        const st = Number(pane.getAttribute("data-step"));
+        pane.classList.toggle("active", st === currentRegStep);
+      });
+
+      const lbl = document.getElementById("regStepLabel");
+      const fill = document.getElementById("regProgressFill");
+      const backBtn = document.getElementById("regBackBtn");
+      const nextBtn = document.getElementById("regNextBtn");
+      const subBtn = document.getElementById("regSubmitBtn");
+      const roleBadge = document.getElementById("regRoleBadgeText");
+      const role = document.getElementById("regRole") ? document.getElementById("regRole").value : "customer";
+
+      if (lbl) lbl.textContent = `Step ${currentRegStep} of ${total}`;
+      if (fill) fill.style.width = `${Math.round((currentRegStep / total) * 100)}%`;
+      if (roleBadge) roleBadge.textContent = currentRegStep === 1 ? "Choose Account Type" : (role === "owner" ? "Shop Owner" : "Customer");
+      if (backBtn) backBtn.style.display = currentRegStep > 1 ? "inline-flex" : "none";
+      if (nextBtn) nextBtn.style.display = currentRegStep < total ? "inline-flex" : "none";
+      if (subBtn) subBtn.style.display = currentRegStep === total ? "inline-flex" : "none";
+    }
+
+    function nextRegStep() {
+      const role = document.getElementById("regRole").value;
+      if (currentRegStep === 2) {
+        const nm = (document.getElementById("regName").value || "").trim();
+        const id = normalizeHandle(document.getElementById("regId").value);
+        if (!nm) return alert("Please enter your Full Name.");
+        if (!id || id.length < 2) return alert("Please enter a valid @handle.");
+      } else if (currentRegStep === 3) {
+        const em = (document.getElementById("regEmail").value || "").trim();
+        const ph = (document.getElementById("regPhone").value || "").trim();
+        if (!em || !em.includes("@")) return alert("Please enter a valid Email Address.");
+        if (!ph) return alert("Please enter your Contact Phone Number.");
+      } else if (currentRegStep === 4) {
+        const addr = (document.getElementById("regAddress").value || "").trim();
+        const pw = document.getElementById("regPass").value || "";
+        if (!addr) return alert(role === "owner" ? "Please enter your Store Address." : "Please enter your Delivery Address.");
+        if (pw.length < 6) return alert("Password must be at least 6 characters.");
+      } else if (currentRegStep === 5) {
+        const q = (document.getElementById("regSecQuestion").value || "").trim();
+        const a = (document.getElementById("regSecAnswer").value || "").trim();
+        if (!q || !a) return alert("Please select 1 Security Question and enter your answer.");
+      }
+      currentRegStep += 1;
+      updateRegWizardUI();
+    }
+
+    function prevRegStep() {
+      if (currentRegStep > 1) {
+        currentRegStep -= 1;
+        updateRegWizardUI();
+      }
+    }
+
+    function openSettingsModal() {
+      if (!sessionUser) return;
+      const isDark = document.body.classList.contains("dark");
+      openModal(`
+        <div class="title-text">Settings &amp; Account</div>
+        <div class="meta-line">${sessionUser.name} (${sessionUser.id}) · ${sessionUser.role === "owner" ? "Shop Owner" : "Customer"}</div>
+        <button type="button" class="btn settings-item-btn" onclick="closeModal();openEditProfileModal();">
+          Edit Account &amp; ${sessionUser.role === "owner" ? "Complete Shop Details (Timings, UPI, Logo)" : "Profile Details"}
+        </button>
+        <button type="button" class="btn settings-item-btn" onclick="toggleTheme();openSettingsModal();">
+          Switch Theme (Current: ${isDark ? "Dark" : "Light"})
+        </button>
+        <button type="button" class="btn settings-item-btn" onclick="closeModal();logoutAccount();">
+          Logout
+        </button>
+        <button type="button" class="btn btn-danger settings-item-btn" onclick="closeModal();deleteAccountPermanently();">
+          Delete Account Permanently (with all data &amp; collections)
+        </button>
+        <button type="button" class="btn btn-primary" onclick="closeModal()">Close</button>
+      `);
+    }
+
     function switchAuthTab(mode) {
       const login = mode === "login";
       document.getElementById("loginForm").style.display = login ? "grid" : "none";
@@ -1717,6 +1910,7 @@
       document.getElementById("segLogin").classList.toggle("active", login);
       document.getElementById("segRegister").classList.toggle("active", !login);
       toggleOwnerRegFields();
+      if (!login) { currentRegStep = 1; updateRegWizardUI(); }
     }
 
     function toggleOwnerRegFields() {
@@ -1727,9 +1921,9 @@
       const payPhoneInp = document.getElementById("regPayPhone");
 
       storeInp.style.display = isOwner ? "block" : "none";
-      storeInp.required = isOwner;
-      upiInp.required = isOwner;
-      payPhoneInp.required = isOwner;
+      storeInp.required = false;
+      upiInp.required = false;
+      payPhoneInp.required = false;
       if (!isOwner) {
         storeInp.value = "";
         upiInp.value = "";
@@ -2336,10 +2530,7 @@
           alert("Password must be at least 6 characters.");
           return;
         }
-        if (role === "owner" && !upiId.includes("@")) {
-          alert("Please enter a valid UPI ID (e.g. yourname@okicici).");
-          return;
-        }
+        // Owner UPI/logo/timings can also be added later from Settings -> Edit Account
 
         const existingSameRole = getAccountByRoleAndHandle(role, handle);
         if (existingSameRole) {
@@ -2516,41 +2707,71 @@
       const targetDocKey = sessionUser.docKey;
       const targetHandle = sessionUser.id;
       const targetRole = sessionUser.role;
-      const ok = confirm(`Permanently delete ${targetHandle} and all associated data?`);
+      const ok = confirm(`Permanently delete ${targetHandle} and ALL its collections, listings, orders, reviews, and notifications? This cannot be undone.`);
       if (!ok) return;
 
+      // Remove from local accounts map and clean references in other accounts
       delete accountsMap[targetDocKey];
+      Object.values(accountsMap).forEach((acc) => {
+        if (!acc) return;
+        if (Array.isArray(acc.followers)) {
+          acc.followers = acc.followers.filter((f) => f !== targetDocKey);
+        }
+        if (Array.isArray(acc.following)) {
+          acc.following = acc.following.filter((f) => f !== targetHandle);
+        }
+      });
       saveJson(ACCOUNTS_KEY, accountsMap);
 
+      // Remove all owned outfits, orders, reviews, and notifications
       if (targetRole === "owner") {
+        const removedOutfitIds = new Set(
+          appState.outfits.filter((o) => o.ownerId === targetHandle).map((o) => o.id)
+        );
         appState.outfits = appState.outfits.filter((o) => o.ownerId !== targetHandle);
         appState.orders = appState.orders.filter((o) => o.ownerId !== targetHandle);
         appState.reviews = appState.reviews.filter((r) => r.ownerId !== targetHandle);
+        Object.values(accountsMap).forEach((acc) => {
+          if (acc && Array.isArray(acc.savedOutfits)) {
+            acc.savedOutfits = acc.savedOutfits.filter((id) => !removedOutfitIds.has(id));
+          }
+        });
       } else {
         appState.orders = appState.orders.filter((o) => o.customerId !== targetHandle);
         appState.reviews = appState.reviews.filter((r) => r.customerId !== targetHandle);
       }
       appState.notifications = appState.notifications.filter((n) => n.targetDocKey !== targetDocKey);
       saveJson(STATE_KEY, appState);
+      saveJson(ACCOUNTS_KEY, accountsMap);
 
+      // Delete from Firestore (account doc + full clean state rewrite without merge)
       if (db) {
         try {
           await db.collection("vh_accounts_v12").doc(targetDocKey).delete();
           await db.collection("vh_state_v12").doc("main").set(appState);
-        } catch {}
-      }
-      if (auth && auth.currentUser) {
-        try { await auth.currentUser.delete(); } catch {}
+        } catch (err) {
+          console.warn("Firestore delete warning:", err);
+        }
       }
 
+      // Delete Firebase Auth user if signed in
+      if (auth && auth.currentUser) {
+        try {
+          await auth.currentUser.delete();
+        } catch (authErr) {
+          console.warn("Auth delete warning:", authErr);
+        }
+      }
+
+      try { localStorage.removeItem(NOTIF_SEEN_KEY + "_" + targetDocKey); } catch {}
       sessionUser = null;
       localStorage.removeItem(SESSION_KEY);
       closeModal();
       syncShell();
-      showToast("Account and data deleted permanently.");
+      showToast("Account and all associated data deleted permanently.");
     }
 
-    function setupBottomNav() {
+        function setupBottomNav() {
       const nav = document.getElementById("bottomNav");
       const isOwner = sessionUser.role === "owner";
       if (isOwner) {
