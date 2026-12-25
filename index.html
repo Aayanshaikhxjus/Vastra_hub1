@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VastraHub — Version 2.2 Updated</title>
+  <title>VastraHub — Version 2.4 Updated</title>
   <style>
     :root {
       --bg: #f1f3f6;
@@ -1244,15 +1244,37 @@
       white-space: nowrap;
     }
 
+
+    .google-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+    .google-btn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
   </style>
 </head>
 <body>
-  <div class="app-version-bar" id="appVersionBar">Version 2.2 Updated</div>
+  <div class="app-version-bar" id="appVersionBar">Version 2.4 Updated</div>
   <!-- Splash Screen -->
   <div id="splashScreen">
     <div class="splash-logo">V</div>
     <div style="font-size:1.25rem;font-weight:800;">VastraHub</div>
-    <div class="splash-version-pill">Version 2.2 Updated</div>
+    <div class="splash-version-pill">Version 2.4 Updated</div>
     <div class="meta-line">Boutique &amp; Local Store Marketplace</div>
     <div style="font-size:0.72rem;font-weight:700;letter-spacing:0.06em;color:var(--muted);text-transform:uppercase;">Developed by Aayan Shaikh</div>
     <div class="splash-bar"><span></span></div>
@@ -1300,7 +1322,7 @@
           <button type="button" class="link-btn" style="margin-left:auto;" onclick="openForgotPasswordModal()">Forgot Password?</button>
         </div>
         <button type="submit" class="btn btn-primary" id="loginSubmitBtn">Login</button>
-        <button type="button" class="btn" id="googleAuthBtn" onclick="signInWithGoogleAuth('login')">Continue with Google</button>
+        <button type="button" class="google-btn" id="googleAuthBtn" onclick="signInWithGoogleAuth('login')"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.5-1.14 2.77-2.4 3.62v3.01h3.88c2.27-2.09 3.54-5.17 3.54-8.89z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.01c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.26v3.1C3.23 21.31 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.28c-.24-.72-.38-1.49-.38-2.28s.14-1.56.38-2.28V6.62H1.26C.46 8.21 0 10.05 0 12s.46 3.79 1.26 5.38l4.02-3.1z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.23 2.69 1.26 6.62l4.02 3.1c.95-2.85 3.6-4.96 6.72-4.96z"/></svg><span>Login with Google</span></button>
       </form>
 
       <!-- Register Form (Step-by-Step Wizard: 2 fields per step, Role first) -->
@@ -1375,6 +1397,7 @@
             <option value="Who is your favourite singer or actor?">Who is your favourite singer or actor?</option>
           </select>
           <input id="regSecAnswer" placeholder="Your answer (used if email link does not arrive)" />
+          <div id="regCustGoogleLastStep"><button type="button" class="google-btn" onclick="signInWithGoogleAuth('register')"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.5-1.14 2.77-2.4 3.62v3.01h3.88c2.27-2.09 3.54-5.17 3.54-8.89z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.01c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.26v3.1C3.23 21.31 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.28c-.24-.72-.38-1.49-.38-2.28s.14-1.56.38-2.28V6.62H1.26C.46 8.21 0 10.05 0 12s.46 3.79 1.26 5.38l4.02-3.1z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.23 2.69 1.26 6.62l4.02 3.1c.95-2.85 3.6-4.96 6.72-4.96z"/></svg><span>Continue with Google</span></button></div>
         </div>
 
         <!-- Step 6 (Owner Optional): Shop Timings / UPI / Logo (can also add later in Settings) -->
@@ -1409,6 +1432,7 @@
             <input id="regAvatar" type="file" accept="image/jpeg,image/png,image/webp,image/*" onchange="previewRegFile(event, 'regAvatarPrev')" />
             <img id="regAvatarPrev" class="mini-preview-img" style="margin-top:6px;" alt="Logo Preview" />
           </div>
+          <button type="button" class="google-btn" onclick="signInWithGoogleAuth('register')"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.5-1.14 2.77-2.4 3.62v3.01h3.88c2.27-2.09 3.54-5.17 3.54-8.89z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.01c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.26v3.1C3.23 21.31 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.28c-.24-.72-.38-1.49-.38-2.28s.14-1.56.38-2.28V6.62H1.26C.46 8.21 0 10.05 0 12s.46 3.79 1.26 5.38l4.02-3.1z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.23 2.69 1.26 6.62l4.02 3.1c.95-2.85 3.6-4.96 6.72-4.96z"/></svg><span>Continue with Google</span></button>
         </div>
 
         <div class="btn-row">
@@ -1416,9 +1440,7 @@
           <button type="button" class="btn btn-primary" id="regNextBtn" onclick="nextRegStep()">Next →</button>
           <button type="submit" class="btn btn-primary" id="regSubmitBtn" style="display:none;">Create Account</button>
         </div>
-        <button type="button" class="btn" id="googleRegBtn" onclick="signInWithGoogleAuth('register')">Register / Continue with Google</button>
-        <div style="display:none;">
-        </div>
+
       </form>
     </div>
   </div>
@@ -1657,7 +1679,7 @@
     };
 
     const ORDER_STEPS = ["Placed", "Confirmed", "Packed", "Out for Delivery", "Delivered"];
-    const APP_VERSION = "v2.2";
+    const APP_VERSION = "v2.4";
     const SESSION_KEY = "vh_session_v12";
     const ACCOUNTS_KEY = "vh_accounts_v12";
     const STATE_KEY = "vh_state_v12";
@@ -2063,6 +2085,8 @@
       }
       addrInp.placeholder = isOwner ? "Store Location / Address" : "Delivery Address";
       document.getElementById("ownerRegExtra").style.display = isOwner ? "grid" : "none";
+      const cg = document.getElementById("regCustGoogleLastStep");
+      if (cg) cg.style.display = isOwner ? "none" : "block";
     }
 
     function togglePass(id) {
@@ -2625,6 +2649,8 @@
     }
 
     
+    let pendingGoogleProfile = null;
+
     async function signInWithGoogleAuth(mode = "login") {
       if (!auth || !firebase.auth.GoogleAuthProvider) {
         alert("Google Sign-In is not available.");
@@ -2635,6 +2661,7 @@
         : (document.getElementById("loginRole")?.value || "customer");
       try {
         const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
         const res = await auth.signInWithPopup(provider);
         const gUser = res && res.user;
         if (!gUser || !gUser.email) {
@@ -2642,49 +2669,140 @@
           return;
         }
         const email = gUser.email.trim().toLowerCase();
-        let acc = Object.values(accountsMap).find(
+
+        // Check if account already exists in local or Firestore
+        let existingAcc = Object.values(accountsMap).find(
           (a) => a.role === role && (a.email || "").toLowerCase() === email
         );
-        if (!acc) {
-          const baseHandle = normalizeHandle((email.split("@")[0] || "user").replace(/[^a-z0-9_]/g, "") + "_" + role.slice(0, 1));
-          const docKey = makeAccountKey(role, baseHandle);
-          acc = {
-            docKey,
-            firebaseUid: gUser.uid,
-            id: baseHandle,
-            email,
-            role,
-            name: gUser.displayName || email.split("@")[0],
-            storeName: role === "owner" ? ((gUser.displayName || "Store") + " Store") : "",
-            phone: gUser.phoneNumber || "",
-            address: "",
-            openTime: "10:00",
-            closeTime: "21:00",
-            manualOverride: "",
-            avatar: gUser.photoURL || "",
-            upiId: "",
-            payPhone: "",
-            followers: [],
-            following: [],
-            savedOutfits: [],
-            secQuestion: "",
-            secAnswerHash: "",
-            password: "",
-            authProvider: "google",
-            createdAt: Date.now()
-          };
-          await persistAccount(acc);
+        if (!existingAcc && db) {
+          try {
+            const snap = await db.collection("vh_accounts_v12").where("email", "==", email).where("role", "==", role).limit(1).get();
+            if (!snap.empty) {
+              existingAcc = snap.data();
+              accountsMap[existingAcc.docKey] = existingAcc;
+              saveJson(ACCOUNTS_KEY, accountsMap);
+            }
+          } catch {}
         }
-        sessionUser = { ...acc };
-        saveJson(SESSION_KEY, sessionUser);
-        syncShell();
-        showToast(`Signed in with Google as ${sessionUser.name}`);
+
+        if (mode === "login" && existingAcc) {
+          sessionUser = { ...existingAcc };
+          saveJson(SESSION_KEY, sessionUser);
+          syncShell();
+          showToast(`Signed in with Google as ${sessionUser.name}`);
+          return;
+        }
+
+        // New Google account (or Register flow): fill ALL fresh account details before activating
+        pendingGoogleProfile = {
+          firebaseUid: gUser.uid,
+          email,
+          displayName: gUser.displayName || "",
+          photoURL: gUser.photoURL || "",
+          role
+        };
+
+        openModal(`
+          <div class="title-text">Fresh Account Setup (Google)</div>
+          <p class="meta-line">Email: <strong>${email}</strong>. Complete all required details below to create and activate your account.</p>
+          <label class="field-lbl">Account Type</label>
+          <select id="gOnbRole" onchange="toggleGoogleOnbOwner()">
+            <option value="customer" ${role === "customer" ? "selected" : ""}>Customer</option>
+            <option value="owner" ${role === "owner" ? "selected" : ""}>Shop Owner</option>
+          </select>
+          <input id="gOnbName" value="${gUser.displayName || ""}" placeholder="Full Name" required />
+          <input id="gOnbHandle" placeholder="Unique @handle (e.g. @myshop)" required />
+          <input id="gOnbPhone" placeholder="Contact Phone Number" required />
+          <input id="gOnbAddress" placeholder="${role === "owner" ? "Store Address" : "Delivery Address"}" required />
+          <label class="field-lbl">Security Question (Option 3 Password Reset)</label>
+          <select id="gOnbSecQ">
+            ${SECURITY_QUESTIONS_EN.map((q) => `<option value="${q}">${q}</option>`).join("")}
+          </select>
+          <input id="gOnbSecA" placeholder="Your security answer" required />
+          <div id="gOnbOwnerBox" style="display:${role === "owner" ? "grid" : "none"};gap:8px;">
+            <input id="gOnbStoreName" placeholder="Store / Shop Name" />
+            <input id="gOnbUpi" placeholder="Payment UPI ID (e.g. store@okicici)" />
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="gOnbSaveBtn" onclick="completeGoogleOnboarding()">Finish &amp; Activate Account</button>
+            <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+          </div>
+        `);
       } catch (err) {
         alert(err && err.message ? err.message : "Google Sign-In failed.");
       }
     }
 
-    async function handleRegister(e) {
+    function toggleGoogleOnbOwner() {
+      const isOwner = document.getElementById("gOnbRole")?.value === "owner";
+      const box = document.getElementById("gOnbOwnerBox");
+      if (box) box.style.display = isOwner ? "grid" : "none";
+    }
+
+    async function completeGoogleOnboarding() {
+      if (!pendingGoogleProfile) return;
+      const btn = document.getElementById("gOnbSaveBtn");
+      if (btn) btn.disabled = true;
+      try {
+        const role = document.getElementById("gOnbRole").value;
+        const name = (document.getElementById("gOnbName").value || "").trim();
+        const handle = normalizeHandle(document.getElementById("gOnbHandle").value);
+        const phone = (document.getElementById("gOnbPhone").value || "").trim();
+        const address = (document.getElementById("gOnbAddress").value || "").trim();
+        const secQ = (document.getElementById("gOnbSecQ")?.value || "").trim();
+        const secA = (document.getElementById("gOnbSecA")?.value || "").trim();
+        const storeName = (document.getElementById("gOnbStoreName")?.value || "").trim();
+        const upiId = (document.getElementById("gOnbUpi")?.value || "").trim();
+
+        if (!name || !handle || handle.length < 2 || !phone || !address || !secA) {
+          alert("Please fill Name, @handle, Phone, Address, and Security Answer.");
+          return;
+        }
+        if (getAccountByRoleAndHandle(role, handle)) {
+          alert(`The username (${handle}) is already taken.`);
+          return;
+        }
+
+        const docKey = makeAccountKey(role, handle);
+        const acc = {
+          docKey,
+          firebaseUid: pendingGoogleProfile.firebaseUid,
+          id: handle,
+          email: pendingGoogleProfile.email,
+          role,
+          name,
+          storeName: role === "owner" ? (storeName || name + " Store") : "",
+          phone,
+          address,
+          openTime: "10:00",
+          closeTime: "21:00",
+          manualOverride: "",
+          avatar: pendingGoogleProfile.photoURL || "",
+          upiId: role === "owner" ? upiId : "",
+          payPhone: role === "owner" ? phone : "",
+          followers: [],
+          following: [],
+          savedOutfits: [],
+          secQuestion: secQ,
+          secAnswerHash: await hashSecurityAnswer(secA),
+          password: "",
+          authProvider: "google",
+          createdAt: Date.now()
+        };
+
+        await persistAccount(acc);
+        pendingGoogleProfile = null;
+        sessionUser = { ...acc };
+        saveJson(SESSION_KEY, sessionUser);
+        closeModal();
+        syncShell();
+        showToast(`Account activated for ${acc.name}!`);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+        async function handleRegister(e) {
       e.preventDefault();
       const btn = document.getElementById("regSubmitBtn");
       btn.disabled = true;
