@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VastraHub — Version 2.4 Updated</title>
+  <title>VastraHub — Version 2.5 Updated</title>
   <style>
     :root {
       --bg: #f1f3f6;
@@ -1269,12 +1269,12 @@
   </style>
 </head>
 <body>
-  <div class="app-version-bar" id="appVersionBar">Version 2.4 Updated</div>
+  <div class="app-version-bar" id="appVersionBar">Version 2.5 Updated</div>
   <!-- Splash Screen -->
   <div id="splashScreen">
     <div class="splash-logo">V</div>
     <div style="font-size:1.25rem;font-weight:800;">VastraHub</div>
-    <div class="splash-version-pill">Version 2.4 Updated</div>
+    <div class="splash-version-pill">Version 2.5 Updated</div>
     <div class="meta-line">Boutique &amp; Local Store Marketplace</div>
     <div style="font-size:0.72rem;font-weight:700;letter-spacing:0.06em;color:var(--muted);text-transform:uppercase;">Developed by Aayan Shaikh</div>
     <div class="splash-bar"><span></span></div>
@@ -1679,7 +1679,7 @@
     };
 
     const ORDER_STEPS = ["Placed", "Confirmed", "Packed", "Out for Delivery", "Delivered"];
-    const APP_VERSION = "v2.4";
+    const APP_VERSION = "v2.5";
     const SESSION_KEY = "vh_session_v12";
     const ACCOUNTS_KEY = "vh_accounts_v12";
     const STATE_KEY = "vh_state_v12";
@@ -2165,6 +2165,53 @@
           auth = firebase.auth();
         }
         db = firebase.firestore();
+        if (auth && auth.getRedirectResult) {
+          auth.getRedirectResult().then((rRes) => {
+            if (rRes && rRes.user && rRes.user.email) {
+              const gUser = rRes.user;
+              const email = gUser.email.trim().toLowerCase();
+              const existingAcc = Object.values(accountsMap).find((a) => (a.email || "").toLowerCase() === email);
+              if (existingAcc) {
+                sessionUser = { ...existingAcc };
+                saveJson(SESSION_KEY, sessionUser);
+                syncShell();
+                showToast(`Signed in with Google as ${sessionUser.name}`);
+              } else {
+                pendingGoogleProfile = {
+                  firebaseUid: gUser.uid,
+                  email,
+                  displayName: gUser.displayName || "",
+                  photoURL: gUser.photoURL || "",
+                  role: (document.getElementById("loginRole")?.value || "customer")
+                };
+                openModal(`
+                  <div class="title-text">Fresh Account Setup (Google)</div>
+                  <p class="meta-line">Email: <strong>${email}</strong>. Fill your details to activate this account.</p>
+                  <label class="field-lbl">Account Type</label>
+                  <select id="gOnbRole" onchange="toggleGoogleOnbOwner()">
+                    <option value="customer" selected>Customer</option>
+                    <option value="owner">Shop Owner</option>
+                  </select>
+                  <input id="gOnbName" value="${gUser.displayName || ""}" placeholder="Full Name" required />
+                  <input id="gOnbHandle" placeholder="Unique @handle (e.g. @myshop)" required />
+                  <input id="gOnbPhone" placeholder="Contact Phone Number" required />
+                  <input id="gOnbAddress" placeholder="Address" required />
+                  <label class="field-lbl">Security Question</label>
+                  <select id="gOnbSecQ">${SECURITY_QUESTIONS_EN.map((q) => `<option value="${q}">${q}</option>`).join("")}</select>
+                  <input id="gOnbSecA" placeholder="Your security answer" required />
+                  <div id="gOnbOwnerBox" style="display:none;gap:8px;">
+                    <input id="gOnbStoreName" placeholder="Store / Shop Name" />
+                    <input id="gOnbUpi" placeholder="Payment UPI ID" />
+                  </div>
+                  <div class="btn-row">
+                    <button type="button" class="btn btn-primary" id="gOnbSaveBtn" onclick="completeGoogleOnboarding()">Finish &amp; Activate Account</button>
+                    <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+                  </div>
+                `);
+              }
+            }
+          }).catch(() => {});
+        }
         try {
           if (firebase.analytics) analytics = firebase.analytics();
         } catch {}
@@ -2660,9 +2707,19 @@
         ? (document.getElementById("regRole")?.value || "customer")
         : (document.getElementById("loginRole")?.value || "customer");
       try {
+        try { await auth.signOut(); } catch {}
         const provider = new firebase.auth.GoogleAuthProvider();
-        provider.setCustomParameters({ prompt: "select_account" });
-        const res = await auth.signInWithPopup(provider);
+        provider.setCustomParameters({ prompt: "select_account consent" });
+        let res = null;
+        try {
+          res = await auth.signInWithPopup(provider);
+        } catch (popErr) {
+          if (popErr && (popErr.code === "auth/popup-blocked" || popErr.code === "auth/operation-not-supported-in-this-environment")) {
+            await auth.signInWithRedirect(provider);
+            return;
+          }
+          throw popErr;
+        }
         const gUser = res && res.user;
         if (!gUser || !gUser.email) {
           alert("Google account email could not be read.");
