@@ -4013,10 +4013,16 @@
     let activeFilterSort = "default";
     let activeFilterSize = "";
     let activeFilterMaxPrice = 0;
+    let activeSearchType = "clothes";
 
     function openFilterModal() {
       openModal(`
-        <div class="title-text">Filter Outfits</div>
+        <div class="title-text">Filter Outfits &amp; Shops</div>
+        <label class="field-lbl">What are you searching for?</label>
+        <select id="fltSearchType">
+          <option value="clothes" ${activeSearchType === "clothes" ? "selected" : ""}>Clothes / Outfits</option>
+          <option value="shops" ${activeSearchType === "shops" ? "selected" : ""}>Shops / Stores</option>
+        </select>
         <label class="field-lbl">Sort By Price</label>
         <select id="fltSort">
           <option value="default" ${activeFilterSort === "default" ? "selected" : ""}>Default / Relevance</option>
@@ -4035,6 +4041,7 @@
     }
 
     function applyFilterModal() {
+      activeSearchType = document.getElementById("fltSearchType").value || "clothes";
       activeFilterSort = document.getElementById("fltSort").value;
       activeFilterMaxPrice = Number(document.getElementById("fltMaxPrice").value || 0);
       activeFilterSize = (document.getElementById("fltSize").value || "").trim().toLowerCase();
@@ -4045,6 +4052,7 @@
     }
 
     function resetFilterModal() {
+      activeSearchType = "clothes";
       activeFilterSort = "default";
       activeFilterMaxPrice = 0;
       activeFilterSize = "";
@@ -4081,9 +4089,32 @@
       const box = document.getElementById("centerSearchGrid");
       if (!box || !sessionUser) return;
       const q = (document.getElementById("centerSearchInput")?.value || "").trim().toLowerCase();
+      if (activeSearchType === "shops") {
+        const owners = Object.values(accountsMap).filter((a) => a && a.role === "owner");
+        const matchedOwners = q
+          ? owners.filter((s) => `${s.storeName || ""} ${s.name || ""} ${s.id || ""} ${s.address || ""}`.toLowerCase().includes(q))
+          : owners;
+        box.innerHTML = matchedOwners.map((s) => {
+          const isOpen = isShopCurrentlyOpen(s);
+          const onHol = isOwnerOnHoliday(s);
+          const logo = s.avatar || defaultAvatar(s.storeName || s.id);
+          return `
+            <div class="card" style="cursor:pointer;" onclick='openStoreProfileModal(${JSON.stringify(s.id)})'>
+              <div class="card-body" style="align-items:center;text-align:center;padding:14px;">
+                <img src="${logo}" alt="${s.storeName || s.id}" style="width:62px;height:62px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);" />
+                <div class="title-text" style="margin-top:4px;">${s.storeName || s.name || s.id}</div>
+                <div class="meta-line">${s.id} · ${s.address || "Location"}</div>
+                <div class="meta-line">${s.phone ? `📞 ${s.phone}` : ""}</div>
+                <span class="status-tag ${onHol ? "status-closed" : (isOpen ? "status-open" : "status-closed")}" style="position:static;margin-top:4px;">${onHol ? "HOLIDAY" : (isOpen ? "OPEN" : "CLOSED")}</span>
+              </div>
+            </div>
+          `;
+        }).join("") || `<p class="meta-line">No matching shops found.</p>`;
+        return;
+      }
       const savedSet = new Set(sessionUser.savedOutfits || []);
       const list = filterAndSortOutfits(appState.outfits, q);
-      box.innerHTML = list.map((o) => buildOutfitCardHtml(o, savedSet, false)).join("") || `<p class="meta-line">No matching outfits or shops found.</p>`;
+      box.innerHTML = list.map((o) => buildOutfitCardHtml(o, savedSet, false)).join("") || `<p class="meta-line">No matching outfits found.</p>`;
     }
 
     function isOwnerOnHoliday(owner) {
@@ -4862,6 +4893,7 @@
       const ordImgSrc = ord.outfitImage || (matchedOutfit && matchedOutfit.photos && matchedOutfit.photos[0]) || defaultAvatar(ord.outfitTitle);
       const ownerLive = getOwnerByHandle(ord.ownerId) || {};
       const storeName = (ord.store && ord.store.name) || ownerLive.storeName || ord.ownerId;
+      const storePhone = (ord.store && ord.store.phone) || ownerLive.phone || "N/A";
       const storeAddr = (ord.store && ord.store.address) || ownerLive.address || "N/A";
       const custName = (ord.customer && ord.customer.name) || ord.customerId;
       const custId = (ord.customer && ord.customer.id) || ord.customerId;
@@ -4899,6 +4931,7 @@
             <div class="receipt-row"><span class="receipt-lbl">Customer Phone</span><span class="receipt-val">${custPhone}</span></div>
             <div class="receipt-row"><span class="receipt-lbl">Customer Address</span><span class="receipt-val">${custAddr}</span></div>
             <div class="receipt-row"><span class="receipt-lbl">Store Name</span><span class="receipt-val">${storeName} (${ord.ownerId})</span></div>
+            <div class="receipt-row"><span class="receipt-lbl">Store Contact No</span><span class="receipt-val">${storePhone !== "N/A" ? `<a href="tel:${storePhone}" style="color:var(--accent);text-decoration:none;">${storePhone}</a>` : "N/A"}</span></div>
             <div class="receipt-row"><span class="receipt-lbl">Store Address</span><span class="receipt-val">${storeAddr}</span></div>
             <div class="receipt-row"><span class="receipt-lbl">Payment Method</span><span class="receipt-val">${proof ? (proof.method || "UPI / Screenshot") : (ord.mode === "Buy at Store" ? "Store Counter" : "Not Submitted")}</span></div>
             <div class="receipt-row"><span class="receipt-lbl">UPI ID / UTR Ref</span><span class="receipt-val">${proof && proof.reference ? proof.reference : "N/A"}</span></div>
