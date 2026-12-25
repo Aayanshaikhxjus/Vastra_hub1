@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VastraHub — Boutique Marketplace</title>
+  <title>VastraHub — Version 2.1 Updated</title>
   <style>
     :root {
       --bg: #f1f3f6;
@@ -1130,13 +1130,129 @@
       font-size: 0.85rem !important;
     }
 
+
+    .app-version-bar {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      background: linear-gradient(90deg, var(--accent), #4f46e5);
+      color: #ffffff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      padding: 3px 14px;
+      border-bottom-left-radius: 10px;
+      border-bottom-right-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .splash-version-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .auth-version-banner {
+      text-align: center;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px dashed var(--accent);
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+    header {
+      top: 20px;
+    }
+    body {
+      padding-top: 20px;
+    }
+
+
+    .shop-toggle-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+    .switch-wrap {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+    .switch-wrap input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+    .switch-slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #dc2626;
+      border-radius: 999px;
+      transition: background 0.2s ease;
+    }
+    .switch-slider::before {
+      content: "";
+      position: absolute;
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background: #ffffff;
+      border-radius: 50%;
+      transition: transform 0.2s ease;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    }
+    .switch-wrap input:checked + .switch-slider {
+      background: #16a34a;
+    }
+    .switch-wrap input:checked + .switch-slider::before {
+      transform: translateX(22px);
+    }
+
+
+    .price-pill {
+      display: inline-flex;
+      align-items: center;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
   </style>
 </head>
 <body>
+  <div class="app-version-bar" id="appVersionBar">Version 2.1 Updated</div>
   <!-- Splash Screen -->
   <div id="splashScreen">
     <div class="splash-logo">V</div>
     <div style="font-size:1.25rem;font-weight:800;">VastraHub</div>
+    <div class="splash-version-pill">Version 2.1 Updated</div>
     <div class="meta-line">Boutique &amp; Local Store Marketplace</div>
     <div style="font-size:0.72rem;font-weight:700;letter-spacing:0.06em;color:var(--muted);text-transform:uppercase;">Developed by Aayan Shaikh</div>
     <div class="splash-bar"><span></span></div>
@@ -1444,9 +1560,18 @@
                 <div class="ig-stat-box"><strong id="statFollowers">0</strong><span>Followers</span></div>
                 <div class="ig-stat-box"><strong id="statRating">New ★</strong><span>Rating</span></div>
               </div>
+              <div class="shop-toggle-card">
+                <div>
+                  <div style="font-size:0.86rem;font-weight:800;" id="ownerToggleLabelText">Shop Status: OPEN</div>
+                  <div class="meta-line" id="ownerToggleSubText">Customers can place online orders</div>
+                </div>
+                <label class="switch-wrap" title="Toggle Shop Open / Closed">
+                  <input type="checkbox" id="ownerToggleStatusCheckbox" onchange="toggleManualShopStatus()" checked />
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
               <div class="btn-row" style="margin-top:6px;">
                 <button type="button" class="btn btn-primary" onclick="openEditProfileModal()">Edit Profile</button>
-                <button type="button" class="btn" id="ownerToggleStatusBtn" onclick="toggleManualShopStatus()">OPEN</button>
               </div>
             </div>
             <img id="ownerAvatarImg" class="ig-avatar-right" alt="Store Logo" />
@@ -1526,6 +1651,7 @@
     };
 
     const ORDER_STEPS = ["Placed", "Confirmed", "Packed", "Out for Delivery", "Delivered"];
+    const APP_VERSION = "v2.1";
     const SESSION_KEY = "vh_session_v12";
     const ACCOUNTS_KEY = "vh_accounts_v12";
     const STATE_KEY = "vh_state_v12";
@@ -1885,7 +2011,7 @@
       if (!sessionUser) return;
       const isDark = document.body.classList.contains("dark");
       openModal(`
-        <div class="title-text">Settings &amp; Account</div>
+        <div class="title-text">Settings &amp; Account <span class="role-pill" style="margin-left:6px;">${APP_VERSION}</span></div>
         <div class="meta-line">${sessionUser.name} (${sessionUser.id}) · ${sessionUser.role === "owner" ? "Shop Owner" : "Customer"}</div>
         <button type="button" class="btn settings-item-btn" onclick="closeModal();openEditProfileModal();">
           Edit Account &amp; ${sessionUser.role === "owner" ? "Complete Shop Details (Timings, UPI, Logo)" : "Profile Details"}
@@ -3019,8 +3145,9 @@
 
     async function toggleManualShopStatus() {
       if (!sessionUser || sessionUser.role !== "owner") return;
-      const curOpen = isShopCurrentlyOpen(sessionUser);
-      sessionUser.manualOverride = curOpen ? "CLOSED" : "OPEN";
+      const chk = document.getElementById("ownerToggleStatusCheckbox");
+      const nextOpen = chk ? Boolean(chk.checked) : !isShopCurrentlyOpen(sessionUser);
+      sessionUser.manualOverride = nextOpen ? "OPEN" : "CLOSED";
       saveJson(SESSION_KEY, sessionUser);
       await persistAccount(sessionUser);
       checkSavedShopsOpened();
@@ -3059,10 +3186,17 @@
         document.getElementById("statRating").textContent = st.avg ? `${st.avg} ★ (${st.reviewCount})` : "New ★";
         document.getElementById("ownerAvatarImg").src = sessionUser.avatar || defaultAvatar(sessionUser.storeName || sessionUser.id);
 
-        const btn = document.getElementById("ownerToggleStatusBtn");
-        btn.textContent = isOpen ? "Store: OPEN" : "Store: CLOSED";
-        btn.style.background = isOpen ? "var(--ok-bg)" : "var(--danger-bg)";
-        btn.style.color = isOpen ? "var(--ok-text)" : "var(--danger-text)";
+        const chk = document.getElementById("ownerToggleStatusCheckbox");
+        const lbl = document.getElementById("ownerToggleLabelText");
+        const sub = document.getElementById("ownerToggleSubText");
+        if (chk) chk.checked = isOpen;
+        if (lbl) {
+          lbl.textContent = isOpen ? "Shop Status: OPEN" : "Shop Status: CLOSED";
+          lbl.style.color = isOpen ? "var(--ok-text)" : "var(--danger-text)";
+        }
+        if (sub) {
+          sub.textContent = isOpen ? "Customers can place online orders" : "Online orders are paused";
+        }
       } else {
         const savedCnt = (sessionUser.savedOutfits || []).length;
         const followCnt = (sessionUser.following || []).length;
