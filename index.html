@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VastraHub — Version 2.5 Updated</title>
+  <title>VastraHub — Version 2.6 Updated</title>
   <style>
     :root {
       --bg: #f1f3f6;
@@ -1269,12 +1269,12 @@
   </style>
 </head>
 <body>
-  <div class="app-version-bar" id="appVersionBar">Version 2.5 Updated</div>
+  <div class="app-version-bar" id="appVersionBar">Version 2.6 Updated</div>
   <!-- Splash Screen -->
   <div id="splashScreen">
     <div class="splash-logo">V</div>
     <div style="font-size:1.25rem;font-weight:800;">VastraHub</div>
-    <div class="splash-version-pill">Version 2.5 Updated</div>
+    <div class="splash-version-pill">Version 2.6 Updated</div>
     <div class="meta-line">Boutique &amp; Local Store Marketplace</div>
     <div style="font-size:0.72rem;font-weight:700;letter-spacing:0.06em;color:var(--muted);text-transform:uppercase;">Developed by Aayan Shaikh</div>
     <div class="splash-bar"><span></span></div>
@@ -1679,7 +1679,7 @@
     };
 
     const ORDER_STEPS = ["Placed", "Confirmed", "Packed", "Out for Delivery", "Delivered"];
-    const APP_VERSION = "v2.5";
+    const APP_VERSION = "v2.6";
     const SESSION_KEY = "vh_session_v12";
     const ACCOUNTS_KEY = "vh_accounts_v12";
     const STATE_KEY = "vh_state_v12";
@@ -2709,7 +2709,8 @@
       try {
         try { await auth.signOut(); } catch {}
         const provider = new firebase.auth.GoogleAuthProvider();
-        provider.setCustomParameters({ prompt: "select_account consent" });
+        provider.setCustomParameters({ prompt: "select_account" });
+
         let res = null;
         try {
           res = await auth.signInWithPopup(provider);
@@ -2720,6 +2721,7 @@
           }
           throw popErr;
         }
+
         const gUser = res && res.user;
         if (!gUser || !gUser.email) {
           alert("Google account email could not be read.");
@@ -2730,10 +2732,13 @@
         // Check if account already exists in local or Firestore
         let existingAcc = Object.values(accountsMap).find(
           (a) => a.role === role && (a.email || "").toLowerCase() === email
+        ) || Object.values(accountsMap).find(
+          (a) => (a.email || "").toLowerCase() === email
         );
+
         if (!existingAcc && db) {
           try {
-            const snap = await db.collection("vh_accounts_v12").where("email", "==", email).where("role", "==", role).limit(1).get();
+            const snap = await db.collection("vh_accounts_v12").where("email", "==", email).limit(1).get();
             if (!snap.empty) {
               existingAcc = snap.data();
               accountsMap[existingAcc.docKey] = existingAcc;
@@ -2742,7 +2747,7 @@
           } catch {}
         }
 
-        if (mode === "login" && existingAcc) {
+        if (existingAcc) {
           sessionUser = { ...existingAcc };
           saveJson(SESSION_KEY, sessionUser);
           syncShell();
@@ -2750,7 +2755,7 @@
           return;
         }
 
-        // New Google account (or Register flow): fill ALL fresh account details before activating
+        // New Google account: open onboarding modal so user completes fresh account details
         pendingGoogleProfile = {
           firebaseUid: gUser.uid,
           email,
