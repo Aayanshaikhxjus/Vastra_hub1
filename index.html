@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VastraHub — Version 2.6 Updated</title>
+  <title>VastraHub — Version 2.8 Final</title>
   <style>
     :root {
       --bg: #f1f3f6;
@@ -1269,12 +1269,12 @@
   </style>
 </head>
 <body>
-  <div class="app-version-bar" id="appVersionBar">Version 2.6 Updated</div>
+  <div class="app-version-bar" id="appVersionBar">Version 2.8 Final</div>
   <!-- Splash Screen -->
   <div id="splashScreen">
     <div class="splash-logo">V</div>
     <div style="font-size:1.25rem;font-weight:800;">VastraHub</div>
-    <div class="splash-version-pill">Version 2.6 Updated</div>
+    <div class="splash-version-pill">Version 2.8 Final</div>
     <div class="meta-line">Boutique &amp; Local Store Marketplace</div>
     <div style="font-size:0.72rem;font-weight:700;letter-spacing:0.06em;color:var(--muted);text-transform:uppercase;">Developed by Aayan Shaikh</div>
     <div class="splash-bar"><span></span></div>
@@ -1679,7 +1679,7 @@
     };
 
     const ORDER_STEPS = ["Placed", "Confirmed", "Packed", "Out for Delivery", "Delivered"];
-    const APP_VERSION = "v2.6";
+    const APP_VERSION = "v2.8";
     const SESSION_KEY = "vh_session_v12";
     const ACCOUNTS_KEY = "vh_accounts_v12";
     const STATE_KEY = "vh_state_v12";
@@ -1974,6 +1974,10 @@
       if (oCard) oCard.classList.toggle("selected", role === "owner");
       toggleOwnerRegFields();
       updateRegWizardUI();
+      if (isRunningInAndroidApp() && !new URLSearchParams(window.location.search || "").get("vh_flow")) {
+        showToast(`Opening Chrome for ${role === "owner" ? "Shop Owner" : "Customer"} Google registration...`);
+        launchChromeGoogleFlow("register", role);
+      }
     }
 
     function updateRegWizardUI() {
@@ -2696,16 +2700,119 @@
     }
 
     
+
+    // --- APK <-> Chrome Handoff for Google Login & New Account Registration ---
+    const VH_WEB_BASE_URL = "https://vastra-hub.firebaseapp.com/";
+    const VH_RETURN_SCHEME = "vastrahub://auth-complete";
+
+    function isRunningInAndroidApp() {
+      try {
+        if (window.AndroidBridge) return true;
+        const ua = navigator.userAgent || "";
+        return /; wv\)/i.test(ua) || /com\.vastrahub\.app/i.test(ua);
+      } catch {
+        return false;
+      }
+    }
+
+    function openInExternalChrome(url) {
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.openInChrome === "function") {
+          window.AndroidBridge.openInChrome(url);
+          return;
+        }
+        if (window.AndroidBridge && typeof window.AndroidBridge.openExternal === "function") {
+          window.AndroidBridge.openExternal(url);
+          return;
+        }
+      } catch {}
+      // Android intent fallback for Chrome
+      const intentUrl = "intent://" + url.replace(/^https?:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;end";
+      const win = window.open(intentUrl, "_blank", "noopener,noreferrer");
+      if (!win) {
+        window.location.href = url;
+      }
+    }
+
+    function launchChromeGoogleFlow(mode = "login", role = "customer") {
+      const cleanRole = role === "owner" ? "owner" : "customer";
+      const targetUrl = `${VH_WEB_BASE_URL}?vh_flow=${encodeURIComponent(mode)}&vh_role=${encodeURIComponent(cleanRole)}&vh_step=google&vh_return=${encodeURIComponent(VH_RETURN_SCHEME)}`;
+      openInExternalChrome(targetUrl);
+    }
+
+    // Consume URL handoff params on Chrome load (auto-open Register/Login + Google step)
+    (function applyUrlHandoffParams() {
+      try {
+        const params = new URLSearchParams(window.location.search || "");
+        const flow = params.get("vh_flow");
+        const role = params.get("vh_role");
+        const step = params.get("vh_step");
+        if (!flow && !role) return;
+
+        setTimeout(() => {
+          const gate = document.getElementById("authGate");
+          if (gate && gate.style.display === "none") return;
+
+          if (flow === "register") {
+            switchAuthTab("register");
+            if (role === "owner" || role === "customer") {
+              selectRegRoleCard(role);
+              currentRegStep = 2;
+              updateRegWizardUI();
+            }
+            if (step === "google") {
+              showToast("Step 1: Sign in with Google, then complete your details.");
+              signInWithGoogleAuth("register");
+            }
+          } else if (flow === "login") {
+            switchAuthTab("login");
+            const lr = document.getElementById("loginRole");
+            if (lr && (role === "owner" || role === "customer")) lr.value = role;
+            if (step === "google") {
+              signInWithGoogleAuth("login");
+            }
+          }
+        }, 120);
+      } catch {}
+    })();
+
+    // Receiver hook for Android deep-link return (vastrahub://auth-complete?docKey=...&role=...&email=...)
+    window.vhCompleteAppHandoff = async function(payload) {
+      try {
+        const data = typeof payload === "string" ? JSON.parse(payload) : (payload || {});
+        const docKey = data.docKey || (data.role && data.handle ? makeAccountKey(data.role, data.handle) : "");
+        if (!docKey) return;
+
+        let acc = accountsMap[docKey];
+        if (!acc && db) {
+          const snap = await db.collection("vh_accounts_v12").doc(docKey).get();
+          if (snap.exists) acc = snap.data();
+        }
+        if (acc) {
+          accountsMap[docKey] = acc;
+          saveJson(ACCOUNTS_KEY, accountsMap);
+          sessionUser = { ...acc };
+          saveJson(SESSION_KEY, sessionUser);
+          syncShell();
+          showToast(`Logged in as ${sessionUser.name}`);
+        }
+      } catch {}
+    };
+
     let pendingGoogleProfile = null;
 
     async function signInWithGoogleAuth(mode = "login") {
+      const role = mode === "register"
+        ? (document.getElementById("regRole")?.value || "customer")
+        : (document.getElementById("loginRole")?.value || "customer");
+      if (isRunningInAndroidApp() && !new URLSearchParams(window.location.search || "").get("vh_flow")) {
+        launchChromeGoogleFlow(mode, role);
+        return;
+      }
       if (!auth || !firebase.auth.GoogleAuthProvider) {
         alert("Google Sign-In is not available.");
         return;
       }
-      const role = mode === "register"
-        ? (document.getElementById("regRole")?.value || "customer")
-        : (document.getElementById("loginRole")?.value || "customer");
       try {
         try { await auth.signOut(); } catch {}
         const provider = new firebase.auth.GoogleAuthProvider();
@@ -2859,6 +2966,13 @@
         closeModal();
         syncShell();
         showToast(`Account activated for ${acc.name}!`);
+        try {
+          const ret = new URLSearchParams(window.location.search || "").get("vh_return");
+          if (ret) {
+            const sep = ret.includes("?") ? "&" : "?";
+            window.location.href = `${ret}${sep}docKey=${encodeURIComponent(acc.docKey)}&role=${encodeURIComponent(acc.role)}&email=${encodeURIComponent(acc.email || "")}`;
+          }
+        } catch {}
       } finally {
         if (btn) btn.disabled = false;
       }
