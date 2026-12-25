@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VastraHub — Version 2.8 Final</title>
+  <title>VastraHub — Version 3.0 Final</title>
   <style>
     :root {
       --bg: #f1f3f6;
@@ -1269,12 +1269,12 @@
   </style>
 </head>
 <body>
-  <div class="app-version-bar" id="appVersionBar">Version 2.8 Final</div>
+  <div class="app-version-bar" id="appVersionBar">Version 3.0 Final</div>
   <!-- Splash Screen -->
   <div id="splashScreen">
     <div class="splash-logo">V</div>
     <div style="font-size:1.25rem;font-weight:800;">VastraHub</div>
-    <div class="splash-version-pill">Version 2.8 Final</div>
+    <div class="splash-version-pill">Version 3.0 Final</div>
     <div class="meta-line">Boutique &amp; Local Store Marketplace</div>
     <div style="font-size:0.72rem;font-weight:700;letter-spacing:0.06em;color:var(--muted);text-transform:uppercase;">Developed by Aayan Shaikh</div>
     <div class="splash-bar"><span></span></div>
@@ -1358,8 +1358,15 @@
           </div>
         </div>
 
-        <!-- Step 2: Name + Unique Handle (and Store Name if Owner) -->
+        <!-- Step 2: Google ID Gate (in app -> Chrome handoff, in Chrome -> popup/verify) -->
         <div class="reg-step-pane" data-step="2">
+          <div class="banner-info banner-box" id="regGoogleStatusBox">
+            Verify your Google ID first to unlock <strong>Next</strong>.
+          </div>
+          <button type="button" class="google-btn" id="regStepGoogleBtn" onclick="verifyGoogleForRegistration()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.5-1.14 2.77-2.4 3.62v3.01h3.88c2.27-2.09 3.54-5.17 3.54-8.89z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.01c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.26v3.1C3.23 21.31 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.28c-.24-.72-.38-1.49-.38-2.28s.14-1.56.38-2.28V6.62H1.26C.46 8.21 0 10.05 0 12s.46 3.79 1.26 5.38l4.02-3.1z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.23 2.69 1.26 6.62l4.02 3.1c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>
+            <span>Verify with Google (Opens Chrome in App)</span>
+          </button>
           <input id="regName" placeholder="Full Name" />
           <input id="regStoreName" placeholder="Store / Shop Name (Optional - can edit later)" style="display:none;" />
           <input id="regId" placeholder="Create Unique ID / @handle (e.g. @myid)" />
@@ -1367,7 +1374,7 @@
 
         <!-- Step 3: Email + Phone -->
         <div class="reg-step-pane" data-step="3">
-          <input id="regEmail" type="email" placeholder="Email Address (for Password Reset)" />
+          <input id="regEmail" type="email" placeholder="Verified via Google" readonly />
           <input id="regPhone" placeholder="Contact Phone Number" />
         </div>
 
@@ -1679,7 +1686,7 @@
     };
 
     const ORDER_STEPS = ["Placed", "Confirmed", "Packed", "Out for Delivery", "Delivered"];
-    const APP_VERSION = "v2.8";
+    const APP_VERSION = "v3.0";
     const SESSION_KEY = "vh_session_v12";
     const ACCOUNTS_KEY = "vh_accounts_v12";
     const STATE_KEY = "vh_state_v12";
@@ -1959,6 +1966,7 @@
 
 
     let currentRegStep = 1;
+    let googleVerifiedForReg = { verified: false, email: "", uid: "", name: "", photo: "" };
 
     function getTotalRegSteps() {
       const role = document.getElementById("regRole") ? document.getElementById("regRole").value : "customer";
@@ -1974,10 +1982,6 @@
       if (oCard) oCard.classList.toggle("selected", role === "owner");
       toggleOwnerRegFields();
       updateRegWizardUI();
-      if (isRunningInAndroidApp() && !new URLSearchParams(window.location.search || "").get("vh_flow")) {
-        showToast(`Opening Chrome for ${role === "owner" ? "Shop Owner" : "Customer"} Google registration...`);
-        launchChromeGoogleFlow("register", role);
-      }
     }
 
     function updateRegWizardUI() {
@@ -2002,13 +2006,66 @@
       if (fill) fill.style.width = `${Math.round((currentRegStep / total) * 100)}%`;
       if (roleBadge) roleBadge.textContent = currentRegStep === 1 ? "Choose Account Type" : (role === "owner" ? "Shop Owner" : "Customer");
       if (backBtn) backBtn.style.display = currentRegStep > 1 ? "inline-flex" : "none";
-      if (nextBtn) nextBtn.style.display = currentRegStep < total ? "inline-flex" : "none";
+      if (nextBtn) {
+        nextBtn.style.display = currentRegStep < total ? "inline-flex" : "none";
+        nextBtn.disabled = (currentRegStep === 2 && !googleVerifiedForReg.verified);
+      }
       if (subBtn) subBtn.style.display = currentRegStep === total ? "inline-flex" : "none";
+    }
+
+
+    async function verifyGoogleForRegistration() {
+      const role = document.getElementById("regRole")?.value || "customer";
+      if (isRunningInAndroidApp() && !new URLSearchParams(window.location.search || "").get("vh_flow")) {
+        launchChromeGoogleFlow("register", role);
+        return;
+      }
+      if (!auth || !firebase.auth.GoogleAuthProvider) {
+        alert("Google Sign-In is not available.");
+        return;
+      }
+      try {
+        try { await auth.signOut(); } catch {}
+        const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        const res = await auth.signInWithPopup(provider);
+        const gUser = res && res.user;
+        if (!gUser || !gUser.email) {
+          alert("Google account email could not be read.");
+          return;
+        }
+        const email = gUser.email.trim().toLowerCase();
+        googleVerifiedForReg = {
+          verified: true,
+          email,
+          uid: gUser.uid || "",
+          name: gUser.displayName || "",
+          photo: gUser.photoURL || ""
+        };
+        const emEl = document.getElementById("regEmail");
+        const nmEl = document.getElementById("regName");
+        if (emEl) emEl.value = email;
+        if (nmEl && !nmEl.value && gUser.displayName) nmEl.value = gUser.displayName;
+        const box = document.getElementById("regGoogleStatusBox");
+        if (box) box.innerHTML = `Verified: <strong>${email}</strong> — Next is now unlocked.`;
+        updateRegWizardUI();
+        showToast("Google ID verified!");
+      } catch (err) {
+        alert(err && err.message ? err.message : "Google verification failed.");
+      }
     }
 
     function nextRegStep() {
       const role = document.getElementById("regRole").value;
+      if (currentRegStep === 1 && isRunningInAndroidApp() && !new URLSearchParams(window.location.search || "").get("vh_flow")) {
+        showToast(`Opening Chrome for ${role === "owner" ? "Shop Owner" : "Customer"} Google registration...`);
+        launchChromeGoogleFlow("register", role);
+        return;
+      }
       if (currentRegStep === 2) {
+        if (!googleVerifiedForReg.verified) {
+          return alert("Please verify your Google ID first before clicking Next.");
+        }
         const nm = (document.getElementById("regName").value || "").trim();
         const id = normalizeHandle(document.getElementById("regId").value);
         if (!nm) return alert("Please enter your Full Name.");
@@ -3356,7 +3413,7 @@
           <label class="field-lbl">Store Logo</label>
           <img id="editAvatarPrev" class="mini-preview-img" src="${sessionUser.avatar || ""}" style="display:${sessionUser.avatar ? "block" : "none"};" alt="Logo" />
           <input id="editAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/*" onchange="previewModalFile(event, 'editAvatarPrev')" />
-          <label class="field-lbl">Change Password (Optional — leave blank to keep current)</label>
+          <label class="field-lbl">Change Password (Direct — no old password needed)</label>
           <input id="editNewPassword" type="password" minlength="6" placeholder="New Password (min 6 chars)" />
           <div class="btn-row">
             <button type="button" class="btn btn-primary" id="saveEditProfBtn" onclick="saveEditedProfile()">Save Changes</button>
@@ -3385,7 +3442,7 @@
           <label class="field-lbl">Profile Photo (Optional)</label>
           <img id="editAvatarPrev" class="mini-preview-img" src="${sessionUser.avatar || ""}" style="display:${sessionUser.avatar ? "block" : "none"};" alt="Profile" />
           <input id="editAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/*" onchange="previewModalFile(event, 'editAvatarPrev')" />
-          <label class="field-lbl">Change Password (Optional — leave blank to keep current)</label>
+          <label class="field-lbl">Change Password (Direct — no old password needed)</label>
           <input id="editNewPassword" type="password" minlength="6" placeholder="New Password (min 6 chars)" />
           <div class="btn-row">
             <button type="button" class="btn btn-primary" id="saveEditProfBtn" onclick="saveEditedProfile()">Save Changes</button>
