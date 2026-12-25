@@ -3294,6 +3294,9 @@ Open the link in your email (check Spam folder too), set your new password, and 
         mode,
         meta,
         stepIndex: 0,
+        stepTimestamps: { "Placed": new Date().toLocaleString([], { dateStyle: "medium", timeStyle: "short", hour12: true }) },
+        deliveryPartner: "",
+        trackingLink: "",
         status: "Pending Approval",
         approvedAt: null,
         paymentDeadline: null,
@@ -3500,6 +3503,8 @@ Open the link in your email (check Spam folder too), set your new password, and 
         ord.status = "Active";
         ord.stepIndex = 1;
         ord.confirmedAt = Date.now();
+        ord.stepTimestamps = ord.stepTimestamps || {};
+        ord.stepTimestamps["Confirmed"] = nowFormattedStamp();
 
         const ownerKey = ord.ownerDocKey || makeAccountKey("owner", ord.ownerId);
         const custKey = ord.customerDocKey || makeAccountKey("customer", ord.customerId);
@@ -3519,15 +3524,75 @@ Open the link in your email (check Spam folder too), set your new password, and 
       }
     }
 
+    function nowFormattedStamp() {
+      return new Date().toLocaleString([], { dateStyle: "medium", timeStyle: "short", hour12: true });
+    }
+
+    function openOutForDeliveryModal(orderId) {
+      const ord = appState.orders.find((x) => x.id === orderId);
+      if (!ord || ord.ownerId !== sessionUser.id || ord.status !== "Active") return;
+      openModal(`
+        <div class="title-text">Mark Out for Delivery — ${ord.id}</div>
+        <p class="meta-line">Order send karne se pehle courier / delivery partner ka naam aur <strong>tracking link</strong> ya <strong>Google Maps / live location link</strong> daal dein (dono ko dikhega).</p>
+        <label class="field-lbl">Delivery Partner / Courier Name (Optional)</label>
+        <input id="ofdPartner" value="${ord.deliveryPartner || ""}" placeholder="e.g. Shadowfax, Delhivery, Porter, Self Delivery" />
+        <label class="field-lbl">Tracking Link OR Map Location Link (Required)</label>
+        <input id="ofdLink" type="url" value="${ord.trackingLink || ""}" placeholder="https://... (tracking ya Google Maps link)" required />
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" onclick="confirmOutForDelivery('${ord.id}')">Save &amp; Mark Out for Delivery</button>
+          <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+        </div>
+      `);
+    }
+
+    async function confirmOutForDelivery(orderId) {
+      const ord = appState.orders.find((x) => x.id === orderId);
+      if (!ord || ord.ownerId !== sessionUser.id || ord.status !== "Active") return;
+
+      const partner = (document.getElementById("ofdPartner")?.value || "").trim() || "Delivery Partner";
+      const link = (document.getElementById("ofdLink")?.value || "").trim();
+
+      if (!link || !(link.startsWith("http://") || link.startsWith("https://"))) {
+        alert("Please enter a valid tracking link or map location link (starting with https:// or http://).");
+        return;
+      }
+
+      const stamp = nowFormattedStamp();
+      ord.deliveryPartner = partner;
+      ord.trackingLink = link;
+      ord.stepIndex = 3;
+      ord.stepTimestamps = ord.stepTimestamps || {};
+      ord.stepTimestamps["Out for Delivery"] = stamp;
+
+      const targetKey = ord.customerDocKey || makeAccountKey("customer", ord.customerId);
+      pushNotification(targetKey, `Order ${ord.id} (${ord.outfitTitle}) is Out for Delivery via ${partner} at ${stamp}. Tracking/Map link added.`);
+      await persistState();
+      closeModal();
+      renderOrders();
+      showToast("Marked Out for Delivery with link & time!");
+    }
+
     async function advanceOrder(orderId) {
       const ord = appState.orders.find((x) => x.id === orderId);
       if (!ord || ord.ownerId !== sessionUser.id || ord.status !== "Active") return;
-      if (ord.stepIndex < ORDER_STEPS.length - 1) ord.stepIndex += 1;
+
+      const nextStepIdx = Math.min(ord.stepIndex + 1, ORDER_STEPS.length - 1);
+      // If moving to Out for Delivery (index 3), ask for tracking / map link first
+      if (nextStepIdx === 3) {
+        openOutForDeliveryModal(orderId);
+        return;
+      }
+
+      ord.stepIndex = nextStepIdx;
       const stepName = ORDER_STEPS[ord.stepIndex];
+      const stamp = nowFormattedStamp();
+      ord.stepTimestamps = ord.stepTimestamps || {};
+      ord.stepTimestamps[stepName] = stamp;
+
       if (ord.stepIndex === ORDER_STEPS.length - 1) ord.status = "Delivered";
 
       const targetKey = ord.customerDocKey || makeAccountKey("customer", ord.customerId);
-      pushNotification(targetKey, `Order ${ord.id} (${ord.outfitTitle}) is now ${stepName}.`);
+      pushNotification(targetKey, `Order ${ord.id} (${ord.outfitTitle}) is now ${stepName} (${stamp}).`);
       await persistState();
       renderOrders();
       showToast(`Marked as ${stepName}`);
@@ -3695,6 +3760,9 @@ Open the link in your email (check Spam folder too), set your new password, and 
             <div class="receipt-row"><span class="receipt-lbl">Payment Method</span><span class="receipt-val">${proof ? (proof.method || "UPI / Screenshot") : (ord.mode === "Buy at Store" ? "Store Counter" : "Not Submitted")}</span></div>
             <div class="receipt-row"><span class="receipt-lbl">UPI ID / UTR Ref</span><span class="receipt-val">${proof && proof.reference ? proof.reference : "N/A"}</span></div>
             ${proof && proof.submittedAt ? `<div class="receipt-row"><span class="receipt-lbl">Proof Submitted At</span><span class="receipt-val">${proof.submittedAt}</span></div>` : ""}
+            ${ord.deliveryPartner ? `<div class="receipt-row"><span class="receipt-lbl">Delivery Partner</span><span class="receipt-val">${ord.deliveryPartner}</span></div>` : ""}
+            ${ord.trackingLink ? `<div class="receipt-row"><span class="receipt-lbl">Tracking / Map Link</span><span class="receipt-val"><a href="${ord.trackingLink}" target="_blank" rel="noopener" style="color:var(--accent);">Open Link</a></span></div>` : ""}
+            ${ord.stepTimestamps ? Object.entries(ord.stepTimestamps).map(([k, v]) => `<div class="receipt-row"><span class="receipt-lbl">${k} Time</span><span class="receipt-val">${v}</span></div>`).join("") : ""}
             ${ord.rejectReason ? `<div class="receipt-row"><span class="receipt-lbl">Remark / Reason</span><span class="receipt-val" style="color:var(--danger-text);">${ord.rejectReason}</span></div>` : ""}
           </div>
 
@@ -3817,8 +3885,20 @@ Open the link in your email (check Spam folder too), set your new password, and 
               Order Confirmed${ord.paymentProof && ord.paymentProof.reference ? ` · Ref: ${ord.paymentProof.reference}` : ""} · ${isDelivered ? "Delivered" : "Delivery in a few days"}
             </div>
             <div class="steps">
-              ${ORDER_STEPS.map((st, i) => `<div class="step ${i <= ord.stepIndex ? "done" : ""}">${st}</div>`).join("")}
+              ${ORDER_STEPS.map((st, i) => {
+                const ts = ord.stepTimestamps && ord.stepTimestamps[st] ? ord.stepTimestamps[st] : "";
+                return `<div class="step ${i <= ord.stepIndex ? "done" : ""}">${st}${ts ? `<div style="font-size:0.56rem;font-weight:600;margin-top:2px;opacity:0.9;">${ts}</div>` : ""}</div>`;
+              }).join("")}
             </div>
+            ${ord.trackingLink ? `
+              <div class="banner-info banner-box" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:4px;">
+                <div style="font-size:0.78rem;">
+                  <strong>Via:</strong> ${ord.deliveryPartner || "Delivery Partner"}
+                  ${ord.stepTimestamps && ord.stepTimestamps["Out for Delivery"] ? ` · <span class="meta-line">${ord.stepTimestamps["Out for Delivery"]}</span>` : ""}
+                </div>
+                <a class="btn-link btn-primary" style="flex:none;padding:5px 10px;font-size:0.74rem;" href="${ord.trackingLink}" target="_blank" rel="noopener">Open Tracking / Map Link</a>
+              </div>
+            ` : ""}
           ` : ""}
 
           ${isStoreVisit && isActive ? `
