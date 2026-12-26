@@ -2285,11 +2285,22 @@
         }
         db = firebase.firestore();
         if (auth && auth.getRedirectResult) {
-          auth.getRedirectResult().then((rRes) => {
+          auth.getRedirectResult().then(async (rRes) => {
             if (rRes && rRes.user && rRes.user.email) {
               const gUser = rRes.user;
               const email = gUser.email.trim().toLowerCase();
-              const existingAcc = Object.values(accountsMap).find((a) => (a.email || "").toLowerCase() === email);
+              const findRedirAcc = (list) => list.find((a) => a && (a.email || "").trim().toLowerCase() === email) || null;
+              let existingAcc = findRedirAcc(Object.values(accountsMap));
+              if (!existingAcc && db) {
+                try {
+                  const allSnap = await db.collection("vh_accounts_v12").get();
+                  const allDocs = [];
+                  allSnap.forEach((d) => allDocs.push({ ...d.data(), docKey: (d.data() && d.data().docKey) || d.id }));
+                  allDocs.forEach((acc) => { if (acc.docKey) accountsMap[acc.docKey] = acc; });
+                  saveJson(ACCOUNTS_KEY, accountsMap);
+                  existingAcc = findRedirAcc(allDocs);
+                } catch {}
+              }
               if (existingAcc) {
                 sessionUser = { ...existingAcc };
                 saveJson(SESSION_KEY, sessionUser);
@@ -2960,25 +2971,34 @@
         }
         const email = gUser.email.trim().toLowerCase();
 
-        // Check if account already exists in local or Firestore (no password needed for Google login)
-        let existingAcc = Object.values(accountsMap).find(
-          (a) => a.role === role && (a.email || "").toLowerCase() === email
-        ) || Object.values(accountsMap).find(
-          (a) => (a.email || "").toLowerCase() === email
-        );
+        // Check if account already exists in local or Firestore (case-insensitive, full fallback)
+        const findByEmail = (list) =>
+          list.find((a) => a && a.role === role && (a.email || "").trim().toLowerCase() === email)
+          || list.find((a) => a && (a.email || "").trim().toLowerCase() === email)
+          || null;
+
+        let existingAcc = findByEmail(Object.values(accountsMap));
 
         if (!existingAcc && db) {
           try {
             const snap = await db.collection("vh_accounts_v12").where("email", "==", email).get();
             if (!snap.empty) {
-              const docs = snap.docs.map((d) => d.data());
-              existingAcc = docs.find((d) => d.role === role) || docs[0];
-              if (existingAcc && existingAcc.docKey) {
-                accountsMap[existingAcc.docKey] = existingAcc;
-                saveJson(ACCOUNTS_KEY, accountsMap);
-              }
+              existingAcc = findByEmail(snap.docs.map((d) => ({ ...d.data(), docKey: d.data().docKey || d.id })));
+            }
+            if (!existingAcc) {
+              const allSnap = await db.collection("vh_accounts_v12").get();
+              const allDocs = [];
+              allSnap.forEach((d) => allDocs.push({ ...d.data(), docKey: (d.data() && d.data().docKey) || d.id }));
+              allDocs.forEach((acc) => { if (acc.docKey) accountsMap[acc.docKey] = acc; });
+              saveJson(ACCOUNTS_KEY, accountsMap);
+              existingAcc = findByEmail(allDocs);
             }
           } catch {}
+        }
+
+        if (existingAcc && existingAcc.docKey) {
+          accountsMap[existingAcc.docKey] = existingAcc;
+          saveJson(ACCOUNTS_KEY, accountsMap);
         }
 
         if (existingAcc) {
