@@ -797,9 +797,10 @@
     }
 
     .thumbs img {
-      width: 62px;
-      height: 62px;
-      object-fit: cover;
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      background: var(--surface-3);
       border-radius: 8px;
       border: 1px solid var(--border);
       flex-shrink: 0;
@@ -2206,6 +2207,17 @@
         }, 250);
       } catch {}
     })();
+
+
+    // v1.6.1 explicit Share & Thumbnail fix
+    window.vhShareOutfit = function(outfitId) {
+      if (typeof shareOutfitLink === "function") return shareOutfitLink(outfitId);
+    };
+    window.addEventListener("DOMContentLoaded", () => {
+      document.querySelectorAll(".thumbs img").forEach((img) => {
+        img.style.objectFit = "contain";
+      });
+    });
 
     function buildDynamicUpiQrUrl(upiId, storeName, amount) {
       const cleanUpi = (upiId || "").trim();
