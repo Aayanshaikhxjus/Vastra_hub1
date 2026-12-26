@@ -1341,7 +1341,7 @@
           <option value="customer">Customer</option>
           <option value="owner">Shop Owner</option>
         </select>
-        <input id="loginId" placeholder="User ID / @handle (e.g. @aayan123)" required />
+        <input id="loginId" placeholder="User ID (@handle) or Email (e.g. @aayan123 / you@gmail.com)" required />
         <div class="pw-wrap">
           <input id="loginPass" type="password" placeholder="Password (min 6 chars)" required />
           <button type="button" class="pw-eye" onclick="togglePass('loginPass')" aria-label="Show password">
@@ -2960,7 +2960,7 @@
         }
         const email = gUser.email.trim().toLowerCase();
 
-        // Check if account already exists in local or Firestore
+        // Check if account already exists in local or Firestore (no password needed for Google login)
         let existingAcc = Object.values(accountsMap).find(
           (a) => a.role === role && (a.email || "").toLowerCase() === email
         ) || Object.values(accountsMap).find(
@@ -2969,11 +2969,14 @@
 
         if (!existingAcc && db) {
           try {
-            const snap = await db.collection("vh_accounts_v12").where("email", "==", email).limit(1).get();
+            const snap = await db.collection("vh_accounts_v12").where("email", "==", email).get();
             if (!snap.empty) {
-              existingAcc = snap.data();
-              accountsMap[existingAcc.docKey] = existingAcc;
-              saveJson(ACCOUNTS_KEY, accountsMap);
+              const docs = snap.docs.map((d) => d.data());
+              existingAcc = docs.find((d) => d.role === role) || docs[0];
+              if (existingAcc && existingAcc.docKey) {
+                accountsMap[existingAcc.docKey] = existingAcc;
+                saveJson(ACCOUNTS_KEY, accountsMap);
+              }
             }
           } catch {}
         }
@@ -3231,18 +3234,36 @@
 
       try {
         const role = document.getElementById("loginRole").value;
-        const handle = normalizeHandle(document.getElementById("loginId").value);
+        const rawLoginId = (document.getElementById("loginId").value || "").trim();
+        const isEmailLogin = rawLoginId.includes("@") && rawLoginId.includes(".");
+        const handle = isEmailLogin ? "" : normalizeHandle(rawLoginId);
         const password = document.getElementById("loginPass").value;
-        const docKey = makeAccountKey(role, handle);
+        const docKey = isEmailLogin ? "" : makeAccountKey(role, handle);
 
-        let acc = accountsMap[docKey];
+        let acc = isEmailLogin
+          ? (Object.values(accountsMap).find((a) => a.role === role && (a.email || "").toLowerCase() === rawLoginId.toLowerCase())
+             || Object.values(accountsMap).find((a) => (a.email || "").toLowerCase() === rawLoginId.toLowerCase()) || null)
+          : accountsMap[docKey];
+
         if (!acc && db) {
           try {
-            const snap = await db.collection("vh_accounts_v12").doc(docKey).get();
-            if (snap.exists) {
-              acc = snap.data();
-              accountsMap[docKey] = acc;
-              saveJson(ACCOUNTS_KEY, accountsMap);
+            if (isEmailLogin) {
+              const qSnap = await db.collection("vh_accounts_v12").where("email", "==", rawLoginId.toLowerCase()).get();
+              if (!qSnap.empty) {
+                const docs = qSnap.docs.map((d) => d.data());
+                acc = docs.find((d) => d.role === role) || docs[0];
+                if (acc && acc.docKey) {
+                  accountsMap[acc.docKey] = acc;
+                  saveJson(ACCOUNTS_KEY, accountsMap);
+                }
+              }
+            } else {
+              const snap = await db.collection("vh_accounts_v12").doc(docKey).get();
+              if (snap.exists) {
+                acc = snap.data();
+                accountsMap[docKey] = acc;
+                saveJson(ACCOUNTS_KEY, accountsMap);
+              }
             }
           } catch {}
         }
